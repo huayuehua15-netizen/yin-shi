@@ -8,6 +8,7 @@ import { createBasicAuthMiddleware, createCrossSiteGuard, readAuthConfig } from 
 import { createRateLimiter } from './rateLimit';
 import { sendError } from './http';
 import { isEphemeralDataDir, resolveDataDir } from './storage/paths';
+import { resolveStoreDriver } from './store';
 import { registerCallRoutes } from './routes/calls';
 import { registerTranscribeRoute } from './routes/transcribe';
 import { registerAnalyzeCallRoute } from './routes/analyzeCall';
@@ -111,7 +112,7 @@ export async function createApp(): Promise<Express> {
       provider: getProviderCapabilities().llmProvider,
       authEnabled: Boolean(auth),
       storage: {
-        driver: 'json-file',
+        driver: resolveStoreDriver(),
         ephemeral: isEphemeralDataDir(dataDir),
       },
     });

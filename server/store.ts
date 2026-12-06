@@ -1,36 +1,54 @@
+import path from 'node:path';
 import type { SalesCallRecord } from '../src/types/call';
-import { JsonFileStore, type JsonFileStoreOptions } from './storage/jsonFileStore';
-import { resolveDataDir } from './storage/paths';
+import { JsonFileStore } from './storage/jsonFileStore';
+import { SqliteStore } from './storage/sqliteStore';
+import { resolveDataDir, resolveStorePaths } from './storage/paths';
 import type { Store } from './storage/types';
 
 export type { Store } from './storage/types';
 export type { JsonFileStoreOptions } from './storage/jsonFileStore';
 export { JsonFileStore } from './storage/jsonFileStore';
+export type { SqliteStoreOptions } from './storage/sqliteStore';
+export { SqliteStore } from './storage/sqliteStore';
+
+export type StoreDriver = 'json' | 'sqlite';
+
+export interface CreateStoreOptions {
+  baseDir?: string;
+  seed?: SalesCallRecord[];
+  driver?: StoreDriver;
+}
 
 const stores = new Map<string, Store>();
+
+/** `CADENCE_STORE=json` keeps the old zero-dependency file store; the default is SQLite. */
+export function resolveStoreDriver(): StoreDriver {
+  return process.env.CADENCE_STORE?.trim().toLowerCase() === 'json' ? 'json' : 'sqlite';
+}
 
 /**
  * One `Store` per resolved data directory.
  *
- * Reusing the instance keeps its mtime cache and write queue warm; that queue is
- * what stops two concurrent `PATCH` requests from overwriting each other. Routes
- * depend on this interface, not on the JSON file, so swapping in a SQLite
- * adapter is a one-line change here.
+ * Reusing the instance keeps the SQLite connection (or the JSON mtime cache and
+ * write queue) warm. Routes depend on this interface, not on the backing file.
  */
 export function getStore(baseDir?: string): Store {
   const dataDir = resolveDataDir(baseDir);
-  const existing = stores.get(dataDir);
+  const driver = resolveStoreDriver();
+  const key = `${driver}:${dataDir}`;
+  const existing = stores.get(key);
   if (existing) {
     return existing;
   }
-  const created = createStore({ baseDir: dataDir });
-  stores.set(dataDir, created);
+  const created = createStore({ baseDir: dataDir, driver });
+  stores.set(key, created);
   return created;
 }
 
 /** Builds a store that is *not* registered globally (tests, one-off scripts). */
-export function createStore(options: JsonFileStoreOptions = {}): Store {
-  return new JsonFileStore(options);
+export function createStore(options: CreateStoreOptions = {}): Store {
+  const driver = options.driver ?? resolveStoreDriver();
+  return driver === 'json' ? new JsonFileStore(options) : new SqliteStore(options);
 }
 
 /**
@@ -74,5 +92,22 @@ export function saveAudioUpload(
 }
 
 export function resolveSafeAudioPath(filename: string, baseDir?: string): string | null {
-  return getStore(baseDir).resolveAudioPath(filename);
+  const uploadsDir = resolveStorePaths(resolveDataDir(baseDir)).uploadsDir;
+  const safeBase = path.basename(filename);
+  if (!safeBase || safeBase !== filename) {
+    return null;
+  }
+  const fullPath = path.resolve(uploadsDir, safeBase);
+  if (!fullPath.startsWith(uploadsDir + path.sep)) {
+    return null;
+  }
+  return fullPath;
+}
+
+/** Test helper: close every cached adapter so Windows can remove temp directories. */
+export function closeAllStores(): void {
+  for (const store of stores.values()) {
+    store.close?.();
+  }
+  stores.clear();
 }

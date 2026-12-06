@@ -14,10 +14,23 @@ RUN npm ci --registry=$NPM_REGISTRY --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# --- Runtime stage: production dependencies + server sources only -------------
-FROM node:22-alpine AS runtime
+# --- Production dependencies: compile better-sqlite3 for musl once -----------
+# Alpine has no prebuilt better-sqlite3 binary, so keep the toolchain in this
+# throwaway stage. The final image only receives the resulting node_modules.
+FROM node:22-alpine AS prod-deps
 
 ARG NPM_REGISTRY=https://registry.npmmirror.com
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN apk add --no-cache python3 make g++ \
+    && npm ci --registry=$NPM_REGISTRY --omit=dev --no-audit --no-fund \
+    && apk del python3 make g++ \
+    && npm cache clean --force
+
+# --- Runtime stage: production dependencies + server sources only -------------
+FROM node:22-alpine AS runtime
 
 WORKDIR /app
 
@@ -25,10 +38,10 @@ ENV NODE_ENV=production \
     PORT=3000 \
     CADENCE_DATA_DIR=/app/data
 
-COPY package.json package-lock.json ./
-RUN npm ci --registry=$NPM_REGISTRY --omit=dev --no-audit --no-fund \
-    && npm cache clean --force
+RUN apk add --no-cache libstdc++
 
+COPY package.json ./
+COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY tsconfig.json server.ts ./
 COPY server ./server

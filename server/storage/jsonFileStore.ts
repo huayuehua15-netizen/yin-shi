@@ -30,6 +30,7 @@ export interface JsonFileStoreOptions {
  *   file is seeded.
  */
 export class JsonFileStore implements Store {
+  readonly driver = 'json' as const;
   readonly dataDir: string;
   private readonly paths: StorePaths;
   private readonly seed: SalesCallRecord[];

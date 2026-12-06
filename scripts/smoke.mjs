@@ -102,7 +102,11 @@ try {
     assert(payload?.version === pkg.version, `version ${payload?.version} != ${pkg.version}`);
     assert(typeof payload?.uptimeSec === 'number', 'uptimeSec missing');
     assert(payload?.authEnabled === false, 'auth should be off when no credentials are configured');
-    assert(payload?.storage?.driver === 'json-file', 'storage driver missing from health');
+    const expectedDriver = process.env.CADENCE_STORE === 'json' ? 'json' : 'sqlite';
+    assert(
+      payload?.storage?.driver === expectedDriver,
+      `expected storage driver ${expectedDriver}, got ${payload?.storage?.driver}`
+    );
     assert(
       typeof payload?.storage?.ephemeral === 'boolean',
       'health must say whether the data directory survives a restart'

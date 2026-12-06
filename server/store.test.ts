@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   addCallRecord,
+  closeAllStores,
   deleteCallRecord,
   readAllCalls,
   resolveSafeAudioPath,
@@ -19,6 +20,8 @@ async function withTempDir(fn: (dir: string) => Promise<void>) {
   try {
     await fn(tmpDir);
   } finally {
+    // SQLite keeps a file handle open; close it before deleting the directory on Windows.
+    closeAllStores();
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
 }
@@ -71,6 +74,32 @@ test('readAllCalls seeds initial sample calls when store is empty', async () => 
   });
 });
 
+test('an existing calls.json is imported into SQLite only once', async () => {
+  await withTempDir(async (dir) => {
+    await fs.writeFile(
+      path.join(dir, 'calls.json'),
+      JSON.stringify([buildCall('legacy-1')]),
+      'utf-8'
+    );
+
+    const imported = await readAllCalls(dir);
+    assert.deepEqual(
+      imported.map((call) => call.id),
+      ['legacy-1']
+    );
+
+    await addCallRecord(buildCall('new-2'), dir);
+    closeAllStores();
+
+    const reopened = await readAllCalls(dir);
+    assert.deepEqual(
+      reopened.map((call) => call.id),
+      ['new-2', 'legacy-1'],
+      'the legacy file must not be re-imported after the first boot'
+    );
+  });
+});
+
 test('addCallRecord, updateCallRecord, and deleteCallRecord persist CRUD changes', async () => {
   await withTempDir(async (dir) => {
     const audioUrl = await saveAudioUpload('call-test-1', 'demo.wav', Buffer.from('RIFF'), dir);
@@ -115,8 +144,8 @@ test('an intentionally empty store stays empty instead of re-seeding samples', a
     const calls = await readAllCalls(dir);
     assert.equal(calls.length, 0);
 
-    // A fresh read (cache bypassed) must observe the same persisted state.
-    await fs.utimes(path.join(dir, 'calls.json'), new Date(), new Date());
+    // Reopen from disk: an intentionally emptied store must stay empty.
+    closeAllStores();
     assert.equal((await readAllCalls(dir)).length, 0);
   });
 });

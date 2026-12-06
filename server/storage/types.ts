@@ -9,6 +9,9 @@ import type { SalesCallRecord } from '../../src/types/call';
  * `storeContract.test.ts` before it is considered a valid replacement.
  */
 export interface Store {
+  /** Which adapter backs this instance; surfaced by `/api/health`. */
+  readonly driver: 'json' | 'sqlite';
+
   /** All records, newest first. An empty store is seeded once, never repeatedly. */
   readAll(): Promise<SalesCallRecord[]>;
 
@@ -35,4 +38,7 @@ export interface Store {
 
   /** Resolves a public audio filename to a path inside the uploads dir, or null. */
   resolveAudioPath(filename: string): string | null;
+
+  /** Releases file handles. The SQLite adapter needs this on Windows tests. */
+  close?(): void;
 }

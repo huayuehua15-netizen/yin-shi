@@ -46,7 +46,7 @@ Cadence 是一个开源的 **AI 销售通话分析平台**：上传录音、浏�
 - **互动度与情绪时间线**，叠加关键转折点、话术比例、提问次数与最长独白；
 - **AI 教练卡片**，按 MEDDPICC / SPIN / Challenger / 通用 B2B 框架给出 3 条亮点、3 个错失机会（附原文引用与时间戳跳转）以及下一步行动建议。
 
-前后端全 TypeScript：Express 提供 API 并托管生产构建，React + Vite 构建界面。**默认零密钥即可完整运行**，也可以接入 Google Gemini 或任意 OpenAI 兼容接口（如本地 Ollama）。数据只落在本机的 JSON 文件与音频目录，不依赖数据库。
+前后端全 TypeScript：Express 提供 API 并托管生产构建，React + Vite 构建界面。**默认零密钥即可完整运行**，也可以接入 Google Gemini 或任意 OpenAI 兼容接口（如本地 Ollama）。数据默认写入本机 SQLite，音频落在同一数据目录；设置 `CADENCE_STORE=json` 可退回纯文件的 JSON 存储。
 
 在线体验：<https://37llsppp9vb45n8fb97.traesite.cn>
 
@@ -54,12 +54,12 @@ Cadence 是一个开源的 **AI 销售通话分析平台**：上传录音、浏�
 
 ## Why it is worth a look
 
-|                                                 |                                                                                                                                                                                            |
-| :---------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A real product, not a CRUD demo**             | Audio ingestion, diarization, sentiment scoring, coaching generation, exports, bilingual UI, keyboard-first workspace — the full loop works offline.                                       |
-| **Provider abstraction with graceful fallback** | Gemini, any OpenAI-compatible LLM/Whisper endpoint, or a deterministic local engine. A 503 from a hosted model degrades to local analysis instead of failing the request.                  |
-| **Persistence that survives reality**           | Atomic temp-file + rename writes, serialized read-modify-write cycles, read caching, corruption quarantine, path-traversal guards, all behind a swappable `Store` interface.               |
-| **Engineered, not vibes**                       | Strict TypeScript, ESLint 10 + Prettier, 96 unit tests at ~92% line coverage, a Node 20/22/24 CI matrix, a 15-check API smoke suite, 15 browser checks in Chrome, and Docker self-hosting. |
+|                                                 |                                                                                                                                                                                                                   |
+| :---------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A real product, not a CRUD demo**             | Audio ingestion, diarization, sentiment scoring, coaching generation, exports, bilingual UI, keyboard-first workspace — the full loop works offline.                                                              |
+| **Provider abstraction with graceful fallback** | Gemini, any OpenAI-compatible LLM/Whisper endpoint, or a deterministic local engine. A 503 from a hosted model degrades to local analysis instead of failing the request.                                         |
+| **Persistence that survives reality**           | SQLite by default with record-level writes, WAL, foreign-key cascades and indexes; a JSON adapter (atomic temp-file + rename, serialized queue, corruption quarantine) remains behind the same `Store` interface. |
+| **Engineered, not vibes**                       | Strict TypeScript, ESLint 10 + Prettier, 106 unit tests at ~92% line coverage, a Node 20/22/24 CI matrix, a 15-check API smoke suite, 15 browser checks in Chrome, and Docker self-hosting.                       |
 
 ## Product tour
 
@@ -118,7 +118,7 @@ flowchart LR
   D --> G["Transcript · sentiment timeline · coaching card"]
   E --> G
   F --> G
-  G --> H["Store: atomic JSON write + serialized mutations"]
+  G --> H["Store: SQLite (default) / JSON adapter"]
   G --> I["React SPA served from dist/"]
 ```
 
@@ -130,19 +130,19 @@ endpoints that spend provider tokens.
 
 ### Design decisions
 
-| Decision                  | Why                                                                                                                                                                                                                                      |
-| :------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **No database**           | The product is single-tenant and demo-friendly. A JSON document plus atomic writes is inspectable, backup-friendly, and keeps `docker compose up` dependency-free. Concurrency is handled with a per-file write queue instead of hoping. |
-| **Zero-key local engine** | Reviewers and self-hosters can run the full flow with no credentials. It also acts as the fallback path when a hosted provider is unavailable.                                                                                           |
-| **Single process**        | Removes the need for a queue, a session store, or cross-service auth. The trade-off is documented: horizontal scaling is out of scope.                                                                                                   |
-| **Worker-free UI**        | Sentiment graphs are plain SVG with Catmull-Rom smoothing; there is no charting dependency, so the bundle stays small and the graph remains keyboard- and screen-reader-friendly.                                                        |
+| Decision                              | Why                                                                                                                                                                                                                                                                                                                   |
+| :------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SQLite by default, JSON by choice** | Calls, transcript turns and sentiment samples are normalised into indexed tables, so a PATCH updates one record instead of rewriting the library. `better-sqlite3` keeps deployment to a single file with no server. `CADENCE_STORE=json` stays as a plain-file fallback; both adapters pass the same contract suite. |
+| **Zero-key local engine**             | Reviewers and self-hosters can run the full flow with no credentials. It also acts as the fallback path when a hosted provider is unavailable.                                                                                                                                                                        |
+| **Single process**                    | Removes the need for a queue, a session store, or cross-service auth. The trade-off is documented: horizontal scaling is out of scope.                                                                                                                                                                                |
+| **Worker-free UI**                    | Sentiment graphs are plain SVG with Catmull-Rom smoothing; there is no charting dependency, so the bundle stays small and the graph remains keyboard- and screen-reader-friendly.                                                                                                                                     |
 
 ## Tech stack
 
 | Layer   | Choice                                                                         |
 | :------ | :----------------------------------------------------------------------------- |
 | UI      | React 19, TypeScript (strict), Tailwind CSS 4, lucide-react, motion            |
-| Server  | Express 4, Multer, tsx, Node.js 20+                                            |
+| Server  | Express 4, Multer, tsx, Node.js 20+, SQLite via `better-sqlite3`               |
 | Build   | Vite 8 with explicit vendor chunking                                           |
 | AI      | Google Gemini (`@google/genai`) or any OpenAI-compatible chat/Whisper endpoint |
 | Quality | ESLint 10 flat config, Prettier, `node:test` via tsx, GitHub Actions           |
@@ -203,7 +203,8 @@ Copy `.env.example` to `.env` (never commit `.env`):
 | `WHISPER_MODEL`                | `whisper-1` | Whisper model name                                                                  |
 | `CADENCE_PROVIDER`             | `auto`      | `auto`, `local`, `gemini`, or `openai-compatible`                                   |
 | `PORT`                         | `3000`      | HTTP port for the Express + Vite server                                             |
-| `CADENCE_DATA_DIR`             | `./data`    | Directory for `calls.json` and uploaded audio                                       |
+| `CADENCE_DATA_DIR`             | `./data`    | Directory for `cadence.sqlite`, imported `calls.json`, and uploaded audio           |
+| `CADENCE_STORE`                | `sqlite`    | `sqlite` or `json`; the JSON adapter is the zero-native-dependency fallback         |
 | `CADENCE_AUTH_USER`            | —           | HTTP Basic user; set together with the password to gate the whole app               |
 | `CADENCE_AUTH_PASSWORD`        | —           | HTTP Basic password; without both values the API is open and the server warns       |
 | `CADENCE_TRUST_PROXY`          | —           | Set to `1` behind a reverse proxy so rate limits and logs see the real client IP    |
@@ -259,8 +260,9 @@ npm run build
 PORT=3000 CADENCE_DATA_DIR=/var/lib/cadence npm start
 ```
 
-Keep `CADENCE_DATA_DIR` on a writable volume: it holds `calls.json` and uploaded audio. If the filesystem
-is ephemeral, call history resets on restart or redeploy.
+Keep `CADENCE_DATA_DIR` on a writable volume: it holds `cadence.sqlite` and uploaded audio. If the
+filesystem is ephemeral, call history resets on restart or redeploy. On first boot the SQLite adapter
+imports an existing `calls.json` once, so an older installation upgrades without losing records.
 
 ### Public deployment
 
@@ -296,8 +298,8 @@ point `CADENCE_DATA_DIR` at it for anything you want to keep.
 ## Testing & quality
 
 ```bash
-npm test              # 96 unit tests: analytics, local analyzer, store contract, provider normalization, fallback strategy, auth/CSRF, validation, rate limiting, error mapping, API client, focus trap, shortcuts, i18n
-npm run test:coverage # ~91.8% line / ~82.7% branch coverage
+npm test              # 106 unit tests: analytics, local analyzer, dual store contract, provider normalization, fallback strategy, auth/CSRF, validation, rate limiting, error mapping, API client, focus trap, shortcuts, i18n
+npm run test:coverage # ~92.5% line / ~82.4% branch coverage
 npm run smoke         # boots the real server, 15 end-to-end API checks
 npm run e2e           # boots the production build, drives the UI in Chrome, 15 browser checks
 npm run lint          # ESLint (flat config) + tsc --noEmit in strict mode
@@ -306,11 +308,12 @@ npm run format:check  # Prettier
 
 What the suite actually protects:
 
-- **Persistence**: CRUD round-trips, atomic writes with no temp-file leaks, concurrent `addCallRecord`
-  calls, concurrent field updates, corruption quarantine, and "an empty store stays empty".
-- **Store contract**: nine tests written against the `Store` interface — seeding, explicit empty
-  state, add/update/delete, unknown ids, concurrent adds, audio cleanup (including orphan removal),
-  traversal guards — so any future adapter (SQLite, Postgres) is verified before it is trusted.
+- **Persistence**: CRUD round-trips, record-level updates without temp-file leaks, concurrent
+  `addCallRecord` calls, concurrent field updates, corruption quarantine, and "an empty store stays empty".
+- **Store contract**: eighteen tests written against the `Store` interface and run twice — once for
+  SQLite, once for the JSON fallback — seeding, explicit empty state, add/update/delete, unknown ids,
+  concurrent adds, audio cleanup (including orphan removal), and traversal guards. A future Postgres
+  adapter is trusted only after the same suite passes.
 - **Auth & request safety**: Basic-auth comparison in constant time, anonymous challenges, the
   cross-site write guard, per-IP rate-limit windows, and rejection of malformed coach-chat payloads.
 - **Error contract**: 4xx messages stay actionable, 5xx bodies are generic, and timeouts, upload
@@ -372,8 +375,9 @@ fails the build if the emitted CSS loses its Tailwind utilities.
 │   ├── storage/
 │   │   ├── types.ts            # Store interface: the persistence seam
 │   │   ├── paths.ts            # Data-directory resolution + read-only filesystem fallback
-│   │   ├── jsonFileStore.ts    # Atomic JSON implementation + queue + cache
-│   │   └── storeContract.test.ts # Interface-level tests every adapter must pass
+│   │   ├── jsonFileStore.ts    # Zero-native-dependency fallback + atomic writes + queue
+│   │   ├── sqliteStore.ts      # SQLite tables, WAL, indexes, one-time calls.json import
+│   │   └── storeContract.test.ts # Interface-level tests, run against both adapters
 │   ├── store.ts                # Instance registry + function facade over Store
 │   └── store.test.ts
 ├── src/

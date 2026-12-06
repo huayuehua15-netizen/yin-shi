@@ -9,6 +9,7 @@ services:
       - NODE_ENV=production
       - PORT=3000
       - CADENCE_DATA_DIR=/app/data
+      - CADENCE_STORE=${CADENCE_STORE:-sqlite}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - LLM_BASE_URL=${LLM_BASE_URL:-}
       - LLM_MODEL=${LLM_MODEL:-}
