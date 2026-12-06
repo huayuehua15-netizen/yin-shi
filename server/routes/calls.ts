@@ -2,7 +2,14 @@ import fs from 'node:fs';
 import type { Express, Request, Response } from 'express';
 import { getStore } from '../store';
 import { resolveAudioMimeType } from '../config';
-import { extractErrorDetails } from '../errors';
+import { sendError } from '../http';
+import { MAX_COACH_NOTE_LENGTH, MAX_SPEAKER_ROLE_LENGTH, MAX_TITLE_LENGTH } from '../validation';
+
+function cleanString(value: unknown, maxLength: number): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, maxLength) : null;
+}
 
 /** Persisted call library CRUD plus Range-enabled audio streaming. */
 export function registerCallRoutes(app: Express): void {
@@ -13,34 +20,50 @@ export function registerCallRoutes(app: Express): void {
       const calls = await store.readAll();
       res.json({ calls });
     } catch (err) {
-      const { status, message } = extractErrorDetails(err);
-      res.status(status).json({ error: message });
+      sendError(res, err);
     }
   });
 
   app.patch('/api/calls/:id', async (req: Request, res: Response) => {
     try {
       const { id } = req.params;
-      const body = req.body as {
-        title?: string;
-        accountName?: string;
-        speakerARole?: string;
-        speakerBRole?: string;
-        nextStepCompleted?: boolean;
-        toggleBookmarkTurnId?: string;
-        coachNoteUpdate?: { turnId: string; note: string };
+      const body = (req.body ?? {}) as {
+        title?: unknown;
+        accountName?: unknown;
+        speakerARole?: unknown;
+        speakerBRole?: unknown;
+        nextStepCompleted?: unknown;
+        toggleBookmarkTurnId?: unknown;
+        coachNoteUpdate?: { turnId?: unknown; note?: unknown };
       };
 
+      if (typeof body.coachNoteUpdate?.note === 'string') {
+        if (body.coachNoteUpdate.note.length > MAX_COACH_NOTE_LENGTH) {
+          res.status(400).json({
+            error: `Coach note exceeds ${MAX_COACH_NOTE_LENGTH} characters.`,
+          });
+          return;
+        }
+      }
+
+      const nextTitle = cleanString(body.title, MAX_TITLE_LENGTH);
+      const nextAccountName = cleanString(body.accountName, MAX_TITLE_LENGTH);
+      const nextSpeakerA = cleanString(body.speakerARole, MAX_SPEAKER_ROLE_LENGTH);
+      const nextSpeakerB = cleanString(body.speakerBRole, MAX_SPEAKER_ROLE_LENGTH);
+      const toggleId =
+        typeof body.toggleBookmarkTurnId === 'string' ? body.toggleBookmarkTurnId : null;
+      const noteUpdate =
+        body.coachNoteUpdate && typeof body.coachNoteUpdate.turnId === 'string'
+          ? {
+              turnId: body.coachNoteUpdate.turnId,
+              note: typeof body.coachNoteUpdate.note === 'string' ? body.coachNoteUpdate.note : '',
+            }
+          : null;
+
       const updated = await store.update(id, (current) => {
-        let nextTranscript = current.transcript;
-        const nextSpeakerARole =
-          typeof body.speakerARole === 'string' && body.speakerARole.trim()
-            ? body.speakerARole.trim()
-            : current.speakerARole;
-        const nextSpeakerBRole =
-          typeof body.speakerBRole === 'string' && body.speakerBRole.trim()
-            ? body.speakerBRole.trim()
-            : current.speakerBRole;
+        let nextTranscript = Array.isArray(current.transcript) ? current.transcript : [];
+        const nextSpeakerARole = nextSpeakerA ?? current.speakerARole;
+        const nextSpeakerBRole = nextSpeakerB ?? current.speakerBRole;
 
         if (
           nextSpeakerARole !== current.speakerARole ||
@@ -52,29 +75,23 @@ export function registerCallRoutes(app: Express): void {
           }));
         }
 
-        if (body.toggleBookmarkTurnId) {
+        if (toggleId) {
           nextTranscript = nextTranscript.map((seg) =>
-            seg.id === body.toggleBookmarkTurnId ? { ...seg, bookmarked: !seg.bookmarked } : seg
+            seg.id === toggleId ? { ...seg, bookmarked: !seg.bookmarked } : seg
           );
         }
 
-        if (body.coachNoteUpdate && body.coachNoteUpdate.turnId) {
-          const cleanNote = body.coachNoteUpdate.note.trim();
+        if (noteUpdate) {
+          const cleanNote = noteUpdate.note.trim().slice(0, MAX_COACH_NOTE_LENGTH);
           nextTranscript = nextTranscript.map((seg) =>
-            seg.id === body.coachNoteUpdate!.turnId
-              ? { ...seg, coachNote: cleanNote || undefined }
-              : seg
+            seg.id === noteUpdate.turnId ? { ...seg, coachNote: cleanNote || undefined } : seg
           );
         }
 
         return {
           ...current,
-          title:
-            typeof body.title === 'string' && body.title.trim() ? body.title.trim() : current.title,
-          accountName:
-            typeof body.accountName === 'string' && body.accountName.trim()
-              ? body.accountName.trim()
-              : current.accountName,
+          title: nextTitle ?? current.title,
+          accountName: nextAccountName ?? current.accountName,
           speakerARole: nextSpeakerARole,
           speakerBRole: nextSpeakerBRole,
           transcript: nextTranscript,
@@ -92,8 +109,7 @@ export function registerCallRoutes(app: Express): void {
 
       res.json({ call: updated });
     } catch (err) {
-      const { status, message } = extractErrorDetails(err);
-      res.status(status).json({ error: message });
+      sendError(res, err);
     }
   });
 
@@ -102,8 +118,7 @@ export function registerCallRoutes(app: Express): void {
       const calls = await store.delete(req.params.id);
       res.json({ calls });
     } catch (err) {
-      const { status, message } = extractErrorDetails(err);
-      res.status(status).json({ error: message });
+      sendError(res, err);
     }
   });
 

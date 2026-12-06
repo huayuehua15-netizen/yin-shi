@@ -5,6 +5,9 @@ import type { CallStage, CoachingMethodology, ProviderCapabilities } from '../sr
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
+/** Hard ceiling for an uploaded recording, shared by multer and the base64 path. */
+export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
 /** Version reported by `/api/health` and the Gemini User-Agent; read once at boot. */
 export const APP_VERSION = (() => {
   try {
@@ -88,6 +91,8 @@ export function resolveAudioMimeType(
     case 'wav':
       return 'audio/wav';
     case 'm4a':
+      return 'audio/mp4';
+    case 'mp4':
       return 'audio/mp4';
     case 'ogg':
       return 'audio/ogg';

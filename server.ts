@@ -1,12 +1,27 @@
 import 'dotenv/config';
 import { createApp } from './server/app';
+import { readAuthConfig } from './server/auth';
 import { APP_VERSION } from './server/config';
 import { describeListenError } from './server/errors';
 import { detectForeignListener } from './server/selfcheck';
+import { isEphemeralDataDir, resolveDataDir } from './server/storage/paths';
 
 const PORT = Number(process.env.PORT || 3000);
 
 async function main(): Promise<void> {
+  const dataDir = resolveDataDir();
+  console.info(
+    `[cadence] data directory: ${dataDir}${isEphemeralDataDir(dataDir) ? ' (ephemeral — lost on restart)' : ''}`
+  );
+  if (!readAuthConfig()) {
+    console.warn(
+      '[cadence] Authentication is OFF: anyone who can reach this port can read, edit and delete every call. ' +
+        'Set CADENCE_AUTH_USER and CADENCE_AUTH_PASSWORD before exposing this app publicly.'
+    );
+  } else {
+    console.info('[cadence] HTTP Basic authentication enabled from environment.');
+  }
+
   const app = await createApp();
 
   const httpServer = app.listen(PORT, '0.0.0.0', () => {

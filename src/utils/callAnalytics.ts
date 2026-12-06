@@ -37,10 +37,13 @@ export function formatTimestamp(totalSeconds: number): string {
 
 export function formatSrtTimestamp(totalSeconds: number): string {
   const safe = Math.max(0, Number.isFinite(totalSeconds) ? totalSeconds : 0);
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  const seconds = Math.floor(safe % 60);
-  const millis = Math.round((safe - Math.floor(safe)) * 1000);
+  // Round once, in milliseconds: rounding the fractional part separately can
+  // produce `,1000`, which is not a valid SRT timestamp.
+  const totalMillis = Math.round(safe * 1000);
+  const hours = Math.floor(totalMillis / 3_600_000);
+  const minutes = Math.floor((totalMillis % 3_600_000) / 60_000);
+  const seconds = Math.floor((totalMillis % 60_000) / 1000);
+  const millis = totalMillis % 1000;
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(millis).padStart(3, '0')}`;
 }
 
@@ -49,8 +52,13 @@ export function formatDurationLabel(totalSeconds: number): string {
     return '0s';
   }
   const rounded = Math.round(totalSeconds);
-  const minutes = Math.floor(rounded / 60);
+  const hours = Math.floor(rounded / 3600);
+  const minutes = Math.floor((rounded % 3600) / 60);
   const seconds = rounded % 60;
+
+  if (hours > 0) {
+    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  }
   if (minutes === 0) {
     return `${seconds}s`;
   }
@@ -325,7 +333,7 @@ export function validateAudioFile(file: { name: string; size: number; type: stri
   if (!hasSupportedExtension && !hasAudioMime) {
     return {
       valid: false,
-      error: 'Unsupported format. Upload an MP3, WAV, M4A, WebM, OGG, AAC, or FLAC recording.',
+      error: 'Unsupported format. Upload an MP3, WAV, M4A, MP4, WebM, OGG, AAC, or FLAC recording.',
     };
   }
 

@@ -235,10 +235,14 @@ async function main() {
     });
     page.on('requestfailed', (request) => {
       const url = request.url();
+      // A request the page itself cancelled (e.g. a modal unmounted while its
+      // capabilities probe was in flight) is not a server failure.
+      const errorText = request.failure()?.errorText ?? 'unknown';
+      if (errorText.includes('ERR_ABORTED')) return;
       if (url.startsWith('http://127.0.0.1')) {
-        apiFailures.push(`request failed ${url} (${request.failure()?.errorText ?? 'unknown'})`);
+        apiFailures.push(`request failed ${url} (${errorText})`);
       } else if (!url.startsWith('data:')) {
-        externalFailures.push(`${url} (${request.failure()?.errorText ?? 'unknown'})`);
+        externalFailures.push(`${url} (${errorText})`);
       }
     });
 
@@ -407,13 +411,28 @@ async function main() {
       );
     });
 
-    await check('delete removes the call everywhere', async () => {
+    await check('delete asks for confirmation and removes the call everywhere', async () => {
       const callsBefore = await listCalls();
       const createdId = callsBefore.find((call) => call.title === NEW_CALL.title)?.id;
       if (!createdId) throw new Error('created call disappeared before the delete check');
 
       const label = `Delete call ${NEW_CALL.title}`;
       await page.click(`button[aria-label="${label}"]`);
+      await page.waitForSelector('[role="dialog"]', { timeout: 5000 });
+
+      const dialogState = await page.evaluate(() => {
+        const dialog = document.querySelector('[role="dialog"]');
+        return {
+          locked: document.body.style.overflow === 'hidden',
+          focusedInside: Boolean(
+            dialog && document.activeElement && dialog.contains(document.activeElement)
+          ),
+        };
+      });
+      if (!dialogState.locked) throw new Error('background scroll is not locked by the dialog');
+      if (!dialogState.focusedInside) throw new Error('focus did not move into the delete dialog');
+
+      await clickButtonByText(page, 'Delete call');
       await waitFor(
         async () => !(await sidebarTitles(page)).includes(NEW_CALL.title),
         'call to leave the library',
@@ -526,8 +545,57 @@ async function main() {
       await page.setViewport(VIEWPORTS[0]);
     });
 
+    await check('Space activates the focused button instead of playback', async () => {
+      const focused = await page.evaluate(() => {
+        const button = Array.from(document.querySelectorAll('button')).find(
+          (candidate) => candidate.getAttribute('aria-label') === 'New Call'
+        );
+        button?.focus();
+        return document.activeElement === button;
+      });
+      if (!focused) throw new Error('could not focus the New Call button');
+
+      await page.keyboard.press('Space');
+      await page.waitForSelector('#upload-call-modal-title', { timeout: 5000 });
+      await page.keyboard.press('Escape');
+      await waitFor(
+        () => page.evaluate(() => !document.querySelector('#upload-call-modal-title')),
+        'ingest modal to close after Escape',
+        5000
+      );
+    });
+
+    await check('an emptied library shows the first-run state', async () => {
+      const remaining = await listCalls();
+      for (const call of remaining) {
+        const response = await fetch(`${BASE_URL}/api/calls/${encodeURIComponent(call.id)}`, {
+          method: 'DELETE',
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!response.ok) throw new Error(`deleting ${call.id} returned ${response.status}`);
+      }
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('[data-testid="empty-library"]', { timeout: 10_000 });
+
+      const phantomRows = await sidebarTitles(page);
+      if (phantomRows.length !== 0) {
+        throw new Error(`empty library still lists ${phantomRows.length} demo call(s)`);
+      }
+      const heading = await page.$eval('[data-testid="empty-library"] h1', (element) =>
+        element.textContent.trim()
+      );
+      if (!heading) throw new Error('empty state rendered no headline');
+    });
+
     await check('no console errors, no 5xx responses', async () => {
-      const realErrors = consoleErrors.filter((line) => !line.includes('favicon'));
+      // Endpoint security agents inject a script into every page they inspect;
+      // the production CSP blocks it, which is correct but noisy. Keep the
+      // allow-list narrow: anything else counts as a product error.
+      const ignored = [/favicon/i, /kaspersky/i];
+      const realErrors = consoleErrors.filter(
+        (line) => !ignored.some((pattern) => pattern.test(line))
+      );
       if (realErrors.length > 0) {
         throw new Error(
           `${realErrors.length} console error(s): ${realErrors.slice(0, 3).join(' | ')}`
@@ -567,6 +635,12 @@ main()
       `\n${results.length - failed.length}/${results.length} browser checks passed` +
         (external > 0 ? ` (${external} external asset request(s) failed, not fatal)` : '')
     );
+    if (external > 0) {
+      console.log(`external requests that failed (not fatal):`);
+      for (const entry of externalFailures) {
+        console.log(`  - ${entry}`);
+      }
+    }
     if (failed.length > 0) {
       process.exitCode = 1;
     }

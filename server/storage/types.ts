@@ -30,6 +30,9 @@ export interface Store {
   /** Persists an upload and returns the public `/api/audio/...` URL. */
   saveAudio(callId: string, originalFilename: string, buffer: Buffer): Promise<string>;
 
+  /** Deletes an upload by its public URL. Unknown or foreign URLs are a no-op. */
+  removeAudio(publicUrl: string | undefined): Promise<void>;
+
   /** Resolves a public audio filename to a path inside the uploads dir, or null. */
   resolveAudioPath(filename: string): string | null;
 }

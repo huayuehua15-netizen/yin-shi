@@ -4,6 +4,67 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] — 2026-12-06
+
+### Fixed
+
+- **A public deployment could not read its own data directory.** On a FaaS
+  runtime whose working directory is read-only, `mkdir('<cwd>/data')` failed and
+  `GET /api/calls` answered a bare `500` with the platform path in the body.
+  `resolveDataDir` now probes writability, falls back to
+  `$TMPDIR/cadence-data` with a boot warning, and `/api/health` reports
+  `storage.ephemeral` so the loss of durability is visible instead of silent.
+- **Delete skipped confirmation.** `DELETE /api/calls/:id` fired on the first
+  click, next to the call title. A `ConfirmDialog` now fronts it — Cancel takes
+  initial focus, Escape and the overlay dismiss, the body cannot scroll behind
+  it, and focus returns to the trigger.
+- **Emptying the library resurrected three phantom calls.** Hydration ignored an
+  empty array, so a reload re-seeded the samples and every later `PATCH`
+  returned 404. Empty is now a persisted state, and an explicit first-run screen
+  (with an ingest CTA) replaces the blank pane.
+- **`Space` hijacked playback from focused buttons.** The shortcut fired
+  regardless of the active element, so pressing Space on "Delete call" started
+  audio instead of activating the button. Interactive targets are exempt now.
+- **SRT export could emit `,1000` milliseconds.** Timestamps are rounded to whole
+  milliseconds before the split, and durations past an hour render as `1h 5m`.
+- **Google Fonts never loaded on Chinese networks.** Three latin subsets are
+  self-hosted under `public/fonts/`, and the `googleapis`/`gstatic` preconnects
+  are gone.
+- Same-millisecond ingests could overwrite each other (`call-${Date.now()}`
+  collided); ids now use `randomUUID`. Failed analyses also remove the audio file
+  they orphaned.
+
+### Added
+
+- **Optional HTTP Basic authentication** (`CADENCE_AUTH_USER` /
+  `CADENCE_AUTH_PASSWORD`), constant-time comparison, `WWW-Authenticate`
+  challenge, health probe exempt, boot warning when unset.
+- **Cross-site write guard**: mutating API requests whose `Origin` or
+  `Sec-Fetch-Site` says another site are rejected with `403`.
+- **Per-IP throttling** (30 req / 60 s, `Retry-After`) for `/api/analyze-call`,
+  `/api/transcribe`, and `/api/coach-chat`; `CADENCE_TRUST_PROXY=1` for proxies.
+- **Provider timeouts** (`CADENCE_PROVIDER_TIMEOUT_MS`, default 120 s), mapped to
+  `504`; unreachable hosts map to `502`; upstream bodies are logged, not echoed.
+- **Error redaction**: 4xx keeps its message, 5xx returns a generic body plus the
+  `X-Request-Id`, and the stack goes to the server log.
+- **Payload validation**: title/account/role trimming and length caps, notes over
+  1000 chars rejected with `400`, transcript cap at 200k chars, base64 audio
+  checked before decoding, and coach-chat payloads validated instead of crashing.
+- Production CSP (`frame-ancestors 'none'`, no inline scripts beyond the Vite
+  bundle) and `X-Frame-Options: DENY`.
+- `removeAudio()` on the `Store` interface, so deleting a record and cleaning up
+  an orphaned upload share one path.
+- Unit coverage for auth, CSRF, rate limits, validation, and `sendError`; smoke
+  grew to 15 checks (auth state, 403 cross-site, 413 oversize, 400 malformed,
+  400 long notes); browser flows grew to 15 (confirm dialog, Space on a button,
+  first-run state).
+
+### Quality
+
+- 96 unit tests, 15 smoke checks, 15 browser checks. Coverage 91.79% line /
+  82.65% branch / 92.46% function; CI matrix, coverage job, and Docker build
+  unchanged.
+
 ## [1.5.0] — 2026-11-26
 
 ### Changed

@@ -110,6 +110,21 @@ export function UploadCallModal({
   const timerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  // A recording stopped by unmount must not fire state updates or a paid
+  // transcription request after the dialog is gone.
+  const mountedRef = useRef(true);
+  const previewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
 
   useDialogFocus(dialogRef, isOpen);
 
@@ -201,6 +216,7 @@ export function UploadCallModal({
   };
 
   const transcribeRecordedBlob = async (blob: Blob) => {
+    if (!mountedRef.current) return;
     setIsTranscribing(true);
     setErrorMessage(null);
     try {
@@ -226,6 +242,7 @@ export function UploadCallModal({
     setRecordedBlob(null);
     if (recordedPreviewUrl) {
       URL.revokeObjectURL(recordedPreviewUrl);
+      previewUrlRef.current = null;
       setRecordedPreviewUrl(null);
     }
 
@@ -257,9 +274,13 @@ export function UploadCallModal({
       };
 
       recorder.onstop = () => {
+        if (!mountedRef.current) return;
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         setRecordedBlob(blob);
-        setRecordedPreviewUrl(URL.createObjectURL(blob));
+        if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+        const previewUrl = URL.createObjectURL(blob);
+        previewUrlRef.current = previewUrl;
+        setRecordedPreviewUrl(previewUrl);
         if (speechRecRef.current) {
           try {
             speechRecRef.current.stop();
@@ -379,6 +400,7 @@ export function UploadCallModal({
 
   const handleAnalyzeSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isAnalyzing) return;
     setErrorMessage(null);
 
     if (mode === 'upload') {
@@ -639,7 +661,7 @@ export function UploadCallModal({
                   ref={fileInputRef}
                   id="audio-file-input"
                   type="file"
-                  accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg,.aac,.flac"
+                  accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg,.aac,.flac,.mp4"
                   onChange={handleFileChange}
                   className="sr-only"
                 />

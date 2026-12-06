@@ -1,6 +1,12 @@
 import type { Express, Request, Response } from 'express';
-import { getProviderCapabilities, hasValidGeminiKey, resolveAudioMimeType } from '../config';
-import { extractErrorDetails } from '../errors';
+import {
+  getProviderCapabilities,
+  hasValidGeminiKey,
+  MAX_UPLOAD_BYTES,
+  resolveAudioMimeType,
+} from '../config';
+import { sendError } from '../http';
+import { estimateBase64Bytes, MAX_SPEAKER_ROLE_LENGTH } from '../validation';
 import { normalizeSpeakerNames } from '../../src/utils/callAnalytics';
 import { getGeminiClient, transcribeWithGemini } from '../analysis/gemini';
 import { transcribeWithOpenAiCompatible } from '../analysis/openai';
@@ -20,8 +26,8 @@ export function registerTranscribeRoute(app: Express, upload: MultipartUpload): 
       }
 
       const speakerNames = normalizeSpeakerNames(
-        String(req.body?.speakerARole || 'Sales Rep'),
-        String(req.body?.speakerBRole || 'Prospect')
+        String(req.body?.speakerARole || 'Sales Rep').slice(0, MAX_SPEAKER_ROLE_LENGTH),
+        String(req.body?.speakerBRole || 'Prospect').slice(0, MAX_SPEAKER_ROLE_LENGTH)
       );
 
       let audioBuffer: Buffer | null = null;
@@ -35,7 +41,12 @@ export function registerTranscribeRoute(app: Express, upload: MultipartUpload): 
         mimeType = resolveAudioMimeType(req.file.mimetype, req.file.originalname);
         filename = req.file.originalname || filename;
       } else if (typeof req.body?.audioBase64 === 'string' && req.body.audioBase64.length > 0) {
-        audioBase64 = req.body.audioBase64;
+        const payload = req.body.audioBase64 as string;
+        if (estimateBase64Bytes(payload) > MAX_UPLOAD_BYTES) {
+          res.status(413).json({ error: 'Audio payload exceeds the 25 MB upload limit.' });
+          return;
+        }
+        audioBase64 = payload;
         audioBuffer = Buffer.from(audioBase64, 'base64');
         mimeType = resolveAudioMimeType(req.body.mimeType, filename);
       } else {
@@ -55,8 +66,7 @@ export function registerTranscribeRoute(app: Express, upload: MultipartUpload): 
 
       res.json({ transcriptText, mimeType });
     } catch (err) {
-      const { status, message } = extractErrorDetails(err);
-      res.status(status).json({ error: message });
+      sendError(res, err);
     }
   });
 }

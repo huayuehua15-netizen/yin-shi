@@ -31,6 +31,10 @@ export function useDialogFocus(containerRef: RefObject<HTMLElement | null>, isOp
 
     const previous = document.activeElement;
     const previousElement = previous instanceof HTMLElement ? previous : null;
+    // The page behind a modal must not scroll: on a phone the sheet would
+    // otherwise drift with every touch drag.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
     const initial = collectFocusable(container)[0] ?? container;
     initial.focus({ preventScroll: true });
@@ -54,6 +58,7 @@ export function useDialogFocus(containerRef: RefObject<HTMLElement | null>, isOp
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
       if (previousElement?.isConnected) previousElement.focus({ preventScroll: true });
     };
   }, [containerRef, isOpen]);

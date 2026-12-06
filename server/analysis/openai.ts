@@ -1,4 +1,5 @@
 import type { SalesCallRecord } from '../../src/types/call';
+import { failForStatus, fetchProvider } from './http';
 import { normalizeParsedAnalysis } from './normalize';
 import type { AnalysisMeta, AnalysisResult } from './types';
 
@@ -20,17 +21,20 @@ export async function transcribeWithOpenAiCompatible(
   form.append('file', blob, filename || 'audio.webm');
   form.append('model', model);
 
-  const response = await fetch(`${baseUrl}/audio/transcriptions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
+  const response = await fetchProvider(
+    `${baseUrl}/audio/transcriptions`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: form,
     },
-    body: form,
-  });
+    'Audio transcription endpoint'
+  );
 
   if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Audio transcription endpoint failed (${response.status}): ${errText}`);
+    await failForStatus(response, 'Audio transcription endpoint');
   }
 
   const data = (await response.json()) as { text?: string };
@@ -53,32 +57,35 @@ export async function analyzeTranscriptWithOpenAiCompatible(
   const durationHint =
     meta.durationHintSec && meta.durationHintSec > 0 ? meta.durationHintSec : 120;
 
-  const response = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
+  const response = await fetchProvider(
+    `${baseUrl}/chat/completions`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are a principal enterprise sales coach. Respond strictly with valid JSON containing keys: durationSec (integer), transcript (array of {speaker:"Speaker A"|"Speaker B", speakerLabel, startSec, endSec, text, sentimentScore:-1..1, topicTag}), sentimentTimeline (8-12 objects with {timeSec, engagement:0..100, prospectSentiment:0..100, repEnergy:0..100, label?, milestoneType?}), coaching ({summary, strengths (3 items of {title, detail, evidenceQuote, timestampSec}), missedOpportunities (3 items of {title, detail, evidenceQuote, timestampSec}), nextStepRecommendation}).',
+          },
+          {
+            role: 'user',
+            content: `Title: ${meta.title}\nAccount: ${meta.accountName}\nMethodology: ${meta.methodology}\nStage: ${meta.callStage}\nSpeaker A: ${meta.speakerARole}\nSpeaker B: ${meta.speakerBRole}\nDuration Hint Sec: ${durationHint}\n\nTranscript:\n${rawTranscript}`,
+          },
+        ],
+      }),
     },
-    body: JSON.stringify({
-      model,
-      response_format: { type: 'json_object' },
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You are a principal enterprise sales coach. Respond strictly with valid JSON containing keys: durationSec (integer), transcript (array of {speaker:"Speaker A"|"Speaker B", speakerLabel, startSec, endSec, text, sentimentScore:-1..1, topicTag}), sentimentTimeline (8-12 objects with {timeSec, engagement:0..100, prospectSentiment:0..100, repEnergy:0..100, label?, milestoneType?}), coaching ({summary, strengths (3 items of {title, detail, evidenceQuote, timestampSec}), missedOpportunities (3 items of {title, detail, evidenceQuote, timestampSec}), nextStepRecommendation}).',
-        },
-        {
-          role: 'user',
-          content: `Title: ${meta.title}\nAccount: ${meta.accountName}\nMethodology: ${meta.methodology}\nStage: ${meta.callStage}\nSpeaker A: ${meta.speakerARole}\nSpeaker B: ${meta.speakerBRole}\nDuration Hint Sec: ${durationHint}\n\nTranscript:\n${rawTranscript}`,
-        },
-      ],
-    }),
-  });
+    'LLM endpoint'
+  );
 
   if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`LLM endpoint error (${response.status}): ${errText}`);
+    await failForStatus(response, 'LLM endpoint');
   }
 
   const data = (await response.json()) as {
@@ -114,31 +121,34 @@ export async function coachChatWithOpenAiCompatible(
     )
     .join('\n');
 
-  const response = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
+  const response = await fetchProvider(
+    `${baseUrl}/chat/completions`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are an executive B2B sales coach. Give crisp, practical advice grounded strictly in the provided call transcript.',
+          },
+          {
+            role: 'user',
+            content: `Call: ${call.title} (${call.accountName})\nMethodology: ${call.methodology || 'General B2B'}\nSummary: ${call.coaching.summary}\nTranscript:\n${transcriptBlock}\n\nQuestion: ${question}`,
+          },
+        ],
+      }),
     },
-    body: JSON.stringify({
-      model,
-      messages: [
-        {
-          role: 'system',
-          content:
-            'You are an executive B2B sales coach. Give crisp, practical advice grounded strictly in the provided call transcript.',
-        },
-        {
-          role: 'user',
-          content: `Call: ${call.title} (${call.accountName})\nMethodology: ${call.methodology || 'General B2B'}\nSummary: ${call.coaching.summary}\nTranscript:\n${transcriptBlock}\n\nQuestion: ${question}`,
-        },
-      ],
-    }),
-  });
+    'LLM coach chat'
+  );
 
   if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`LLM coach chat failed (${response.status}): ${errText}`);
+    await failForStatus(response, 'LLM coach chat');
   }
   const data = (await response.json()) as {
     choices?: Array<{ message?: { content?: string } }>;

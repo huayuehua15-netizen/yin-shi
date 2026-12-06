@@ -46,6 +46,21 @@ export const TRANSLATIONS = {
     save: 'Save',
     cancel: 'Cancel',
     vs: 'vs',
+    // Empty library & destructive confirmation
+    emptyLibraryTitle: 'No calls in the library yet',
+    emptyLibraryBody:
+      'Upload a recording or paste a transcript. Cadence turns the conversation into a coaching brief, an engagement timeline, and the next step that moves the deal forward.',
+    emptyLibraryCta: 'Analyze your first call',
+    emptyLibraryFootnote:
+      'Audio up to 25 MB · MP3, WAV, M4A, WebM, OGG, AAC, FLAC, MP4 · or paste the transcript',
+    emptyFeatureTranscript: 'Speaker-diarized transcript with clickable timestamps',
+    emptyFeatureTimeline: 'Engagement and prospect sentiment timeline',
+    emptyFeatureCoaching: 'Evidence-backed coaching card and next step',
+    deleteConfirmTitle: 'Delete this call?',
+    deleteConfirmBody:
+      'The transcript, coaching card, bookmarks and uploaded audio are removed permanently. This cannot be undone.',
+    deleteConfirmAction: 'Delete call',
+    deleteConfirmCancel: 'Keep it',
     // AudioPlayerBar
     playbackTalkRatioAria: 'Call playback and talk ratio',
     playAria: 'Play call playback',
@@ -255,6 +270,20 @@ export const TRANSLATIONS = {
     save: '保存',
     cancel: '取消',
     vs: 'vs',
+    // Empty library & destructive confirmation
+    emptyLibraryTitle: '通话库还是空的',
+    emptyLibraryBody:
+      '上传一段录音，或直接粘贴逐字稿。Cadence 会把它变成教练简报、参与度时间轴，以及能推动成交的下一步动作。',
+    emptyLibraryCta: '分析第一通电话',
+    emptyLibraryFootnote:
+      '音频最大 25 MB · MP3、WAV、M4A、WebM、OGG、AAC、FLAC、MP4 · 也可直接粘贴文本',
+    emptyFeatureTranscript: '说话人分离逐字稿，时间戳可点击跳转',
+    emptyFeatureTimeline: '参与度与客户情绪时间轴',
+    emptyFeatureCoaching: '带原文证据的教练卡与下一步建议',
+    deleteConfirmTitle: '删除这通电话？',
+    deleteConfirmBody: '逐字稿、教练卡、书签和已上传的音频都会被永久删除，无法撤销。',
+    deleteConfirmAction: '删除通话',
+    deleteConfirmCancel: '保留',
     // AudioPlayerBar
     playbackTalkRatioAria: '通话回放与发言占比',
     playAria: '播放通话录音',

@@ -1,0 +1,26 @@
+/* Self-hosted latin subsets of the three UI families.
+ * Bundling them removes two cross-origin round trips and keeps the intended
+ * typography on networks where fonts.googleapis.com is unreachable.
+ * Generated from the Google Fonts CSS API; files live in public/fonts/.
+ */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/dm-sans-400-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-500-normal.woff2') format('woff2');
+}

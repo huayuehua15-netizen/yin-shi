@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { APP_VERSION } from '../config';
+import { providerTimeoutMs } from './http';
 import { normalizeParsedAnalysis } from './normalize';
 import type { AnalysisMeta, AnalysisResult } from './types';
 
@@ -13,6 +14,7 @@ export function getGeminiClient(): GoogleGenAI {
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
+      timeout: providerTimeoutMs(),
       headers: {
         'User-Agent': `cadence/${APP_VERSION}`,
       },

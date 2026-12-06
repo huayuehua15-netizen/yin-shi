@@ -1,30 +1,28 @@
 import type { Express, Request, Response } from 'express';
 import { getProviderCapabilities } from '../config';
-import { extractErrorDetails } from '../errors';
+import { sendError } from '../http';
+import { validateCoachChatPayload } from '../validation';
 import { generateLocalCoachReply } from '../localAnalyzer';
 import { withLocalFallback } from '../analysis/fallback';
 import { getGeminiClient } from '../analysis/gemini';
 import { coachChatWithOpenAiCompatible } from '../analysis/openai';
-import type { SalesCallRecord } from '../../src/types/call';
 
 export function registerCoachChatRoute(app: Express): void {
   // Follow-up coaching assistant grounded in the selected call
   app.post('/api/coach-chat', async (req: Request, res: Response) => {
     try {
       const capabilities = getProviderCapabilities();
-      const { call, question, locale } = req.body as {
-        call?: SalesCallRecord;
-        question?: string;
-        locale?: 'en' | 'zh';
-      };
+      const locale = (req.body as { locale?: 'en' | 'zh' } | undefined)?.locale;
       const resolvedLocale: 'en' | 'zh' = locale === 'zh' ? 'zh' : 'en';
 
-      if (!call || !question || !question.trim()) {
-        res.status(400).json({ error: 'Call context and coaching question are required.' });
+      // The client owns the call record, so treat it as untrusted input:
+      // a malformed transcript used to be a 500 (`call.transcript.map`).
+      const parsed = validateCoachChatPayload(req.body);
+      if (!parsed.ok) {
+        res.status(parsed.status).json({ error: parsed.error });
         return;
       }
-
-      const trimmedQuestion = question.trim();
+      const { call, question: trimmedQuestion } = parsed.value;
       const local = () => generateLocalCoachReply(call, trimmedQuestion, resolvedLocale);
 
       if (capabilities.llmProvider === 'local') {
@@ -79,8 +77,7 @@ User request: ${trimmedQuestion}`,
 
       res.json({ reply });
     } catch (err) {
-      const { status, message } = extractErrorDetails(err);
-      res.status(status).json({ error: message });
+      sendError(res, err);
     }
   });
 }

@@ -41,6 +41,18 @@ Every pull request must pass the same checks that CI runs on Node 20, 22, and 24
 | `npm run e2e`           | Drives the built UI in Chrome through real user flows |
 | `npm run test:coverage` | Coverage report (informational, not a hard threshold) |
 
+Current size of the gate: **96 unit tests, 15 API checks, 15 browser checks**, ~91.8% line coverage.
+
+### Rules for API changes
+
+- New mutating endpoints must stay behind the cross-site write guard in `server/app.ts` and return
+  errors through `sendError`, never `res.status(500).json({ error: err.message })`.
+- Validate every untrusted field in `server/validation.ts`, with an explicit upper bound — the
+  transcript, notes and base64 audio paths all have one.
+- Anything that spends provider tokens belongs in the rate-limited group.
+- If a request can fail after writing a file, clean it up in the failure path (see
+  `analyzeCall.ts` and `store.removeAudio`).
+
 ## Guidelines
 
 - Keep business logic (analytics, formatting, validation, persistence) in pure

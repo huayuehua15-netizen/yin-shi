@@ -419,7 +419,7 @@ export function SentimentGraph({
                       <span className="font-mono tabular-nums font-medium">
                         {formatTimestamp(m.timeSec)}
                       </span>
-                      <span>{m.label}</span>
+                      <span>{m.label ?? m.milestoneType}</span>
                     </button>
                   );
                 })}

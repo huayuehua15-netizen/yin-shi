@@ -1,5 +1,5 @@
 import { BarChart3, FileText, Keyboard, Mic, Plus, Search, Trash2, Upload, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getTranslations, type Locale } from '../i18n/translations';
 import type { SalesCallRecord } from '../types/call';
 import { formatDurationLabel } from '../utils/callAnalytics';
@@ -33,6 +33,13 @@ export function Sidebar({
 }: SidebarProps) {
   const [libraryQuery, setLibraryQuery] = useState('');
   const t = getTranslations(locale);
+  const showSearch = calls.length > 2;
+
+  // The search box disappears in a tiny library; an invisible active filter
+  // would hide rows with no way to clear it.
+  useEffect(() => {
+    if (!showSearch) setLibraryQuery('');
+  }, [showSearch]);
 
   const visibleCalls = useMemo(() => {
     const q = libraryQuery.trim().toLowerCase();
@@ -143,7 +150,7 @@ export function Sidebar({
           </button>
         </div>
 
-        {calls.length > 2 && (
+        {showSearch && (
           <div className="relative px-1 mb-2.5">
             <label htmlFor="sidebar-call-search" className="sr-only">
               {t.filterCallLibraryLabel}
@@ -223,19 +230,17 @@ export function Sidebar({
                     </div>
                   </button>
 
-                  {calls.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteCall(call.id);
-                      }}
-                      aria-label={`${t.deleteCallAria} ${call.title}`}
-                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 absolute right-2 top-2.5 inline-flex items-center justify-center w-7 h-7 rounded-md text-slate-400 hover:text-red-700 hover:bg-red-50 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteCall(call.id);
+                    }}
+                    aria-label={`${t.deleteCallAria} ${call.title}`}
+                    className="opacity-0 group-hover:opacity-100 max-lg:opacity-100 focus-visible:opacity-100 absolute right-2 top-2.5 inline-flex items-center justify-center w-7 h-7 rounded-md text-slate-400 hover:text-red-700 hover:bg-red-50 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               );
             })

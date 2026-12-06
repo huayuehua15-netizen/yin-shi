@@ -161,3 +161,27 @@ test('contract: resolveAudioPath rejects traversal and nested paths', async () =
     assert.ok(store.resolveAudioPath('ok_1.mp3')?.endsWith(path.join('uploads', 'ok_1.mp3')));
   });
 });
+
+test('contract: removeAudio deletes an orphaned upload and ignores foreign URLs', async () => {
+  await withStore(async (store) => {
+    const audioUrl = await store.saveAudio('orphan', 'clip.mp3', Buffer.from('ID3'));
+    const audioPath = store.resolveAudioPath('orphan.mp3');
+    assert.ok(audioPath);
+
+    await store.removeAudio(audioUrl);
+    await assert.rejects(fs.stat(audioPath!), /ENOENT/);
+
+    // Unknown, empty and non-API URLs must be no-ops rather than path escapes.
+    await store.removeAudio('/api/audio/never-existed.mp3');
+    await store.removeAudio('/api/audio/../../server.ts');
+    await store.removeAudio('https://example.com/api/audio/x.mp3');
+    await store.removeAudio(undefined);
+  });
+});
+
+test('contract: a fresh store reads an intentionally empty data directory', async () => {
+  await withStore(async (store) => {
+    await store.writeAll([]);
+    assert.deepEqual(await store.readAll(), []);
+  });
+});

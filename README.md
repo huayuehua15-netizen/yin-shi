@@ -54,12 +54,12 @@ Cadence 是一个开源的 **AI 销售通话分析平台**：上传录音、浏�
 
 ## Why it is worth a look
 
-|                                                 |                                                                                                                                                                                           |
-| :---------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A real product, not a CRUD demo**             | Audio ingestion, diarization, sentiment scoring, coaching generation, exports, bilingual UI, keyboard-first workspace — the full loop works offline.                                      |
-| **Provider abstraction with graceful fallback** | Gemini, any OpenAI-compatible LLM/Whisper endpoint, or a deterministic local engine. A 503 from a hosted model degrades to local analysis instead of failing the request.                 |
-| **Persistence that survives reality**           | Atomic temp-file + rename writes, serialized read-modify-write cycles, read caching, corruption quarantine, path-traversal guards, all behind a swappable `Store` interface.              |
-| **Engineered, not vibes**                       | Strict TypeScript, ESLint 10 + Prettier, 67 unit tests at ~92% line coverage, a Node 20/22/24 CI matrix, an end-to-end smoke suite, 13 browser checks in Chrome, and Docker self-hosting. |
+|                                                 |                                                                                                                                                                                            |
+| :---------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A real product, not a CRUD demo**             | Audio ingestion, diarization, sentiment scoring, coaching generation, exports, bilingual UI, keyboard-first workspace — the full loop works offline.                                       |
+| **Provider abstraction with graceful fallback** | Gemini, any OpenAI-compatible LLM/Whisper endpoint, or a deterministic local engine. A 503 from a hosted model degrades to local analysis instead of failing the request.                  |
+| **Persistence that survives reality**           | Atomic temp-file + rename writes, serialized read-modify-write cycles, read caching, corruption quarantine, path-traversal guards, all behind a swappable `Store` interface.               |
+| **Engineered, not vibes**                       | Strict TypeScript, ESLint 10 + Prettier, 96 unit tests at ~92% line coverage, a Node 20/22/24 CI matrix, a 15-check API smoke suite, 15 browser checks in Chrome, and Docker self-hosting. |
 
 ## Product tour
 
@@ -79,18 +79,19 @@ analysis pipeline.
 
 ## Features
 
-| Area                             | What it does                                                                                                                                                                             |
-| :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Multi-source ingestion**       | `.mp3` / `.wav` / `.m4a` / `.webm` / `.ogg` / `.aac` / `.flac` up to 25 MB, browser microphone capture with live speech-to-text, or pasted call notes.                                   |
-| **Speaker-diarized transcript**  | Speaker A/B segmentation with filters, keyword search, bookmarks, and persistent manager coaching notes.                                                                                 |
-| **Sentiment & engagement graph** | Engagement, prospect sentiment, and rep energy across the timeline, clickable inflection milestones, and a synchronized audio playhead.                                                  |
-| **Conversation hygiene**         | Talk-ratio split, rep questions asked, longest monologue, per-call aggregates.                                                                                                           |
-| **AI coaching card**             | Framework-aware evaluation: 3 things done well, 3 missed opportunities with verbatim evidence and timestamp jumps, a trackable next step, and follow-up chat grounded in the transcript. |
-| **Team overview & exports**      | Multi-call library with averages and recurring topics, plus Markdown / SRT / TXT exports.                                                                                                |
-| **Bilingual UI**                 | Instant English / 简体中文 switch persisted in `localStorage`.                                                                                                                           |
-| **Zero-key by default**          | A deterministic local analyzer keeps every workflow usable without a key or subscription.                                                                                                |
-| **Keyboard-first workspace**     | `?` shortcut panel, `Space` playback, `←` / `→` seek, `J` / `K` library navigation, input-aware guards.                                                                                  |
-| **Resilient shell**              | React error boundary, JSON 404s for API routes, security headers, immutable asset caching, PWA manifest, and Open Graph metadata.                                                        |
+| Area                             | What it does                                                                                                                                                                                                        |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Multi-source ingestion**       | `.mp3` / `.wav` / `.m4a` / `.webm` / `.ogg` / `.aac` / `.flac` up to 25 MB, browser microphone capture with live speech-to-text, or pasted call notes.                                                              |
+| **Speaker-diarized transcript**  | Speaker A/B segmentation with filters, keyword search, bookmarks, and persistent manager coaching notes.                                                                                                            |
+| **Sentiment & engagement graph** | Engagement, prospect sentiment, and rep energy across the timeline, clickable inflection milestones, and a synchronized audio playhead.                                                                             |
+| **Conversation hygiene**         | Talk-ratio split, rep questions asked, longest monologue, per-call aggregates.                                                                                                                                      |
+| **AI coaching card**             | Framework-aware evaluation: 3 things done well, 3 missed opportunities with verbatim evidence and timestamp jumps, a trackable next step, and follow-up chat grounded in the transcript.                            |
+| **Team overview & exports**      | Multi-call library with averages and recurring topics, plus Markdown / SRT / TXT exports.                                                                                                                           |
+| **Bilingual UI**                 | Instant English / 简体中文 switch persisted in `localStorage`.                                                                                                                                                      |
+| **Zero-key by default**          | A deterministic local analyzer keeps every workflow usable without a key or subscription.                                                                                                                           |
+| **Keyboard-first workspace**     | `?` shortcut panel, `Space` playback, `←` / `→` seek, `J` / `K` library navigation, input-aware guards.                                                                                                             |
+| **Resilient shell**              | React error boundary, explicit empty-library state, delete confirmation, scroll-locked dialogs, JSON 404s for API routes, CSP and security headers, immutable asset caching, PWA manifest, and Open Graph metadata. |
+| **Deployment hardening**         | Optional HTTP Basic gate, cross-site write blocking, per-IP throttling on token-spending endpoints, provider timeouts, redacted 500s, and a writable-data-directory fallback for read-only platforms.               |
 
 ### Keyboard shortcuts
 
@@ -123,7 +124,9 @@ flowchart LR
 
 The Express process serves both the API and the production Vite bundle, so one Node.js service hosts
 the whole product. Requests flow through a request-id middleware and a latency log; a 503 from the
-hosted provider falls back to the local engine rather than failing the call.
+hosted provider falls back to the local engine rather than failing the call. When the app is public,
+an optional Basic gate, a cross-site write guard, and per-IP throttling sit in front of the three
+endpoints that spend provider tokens.
 
 ### Design decisions
 
@@ -172,8 +175,8 @@ Everyday scripts:
 | `npm test`              | Unit tests (`node:test`)                                 |
 | `npm run test:coverage` | Tests with the built-in coverage report                  |
 | `npm run lint`          | ESLint + `tsc --noEmit`                                  |
-| `npm run smoke`         | Boots the server and runs 11 API contract checks         |
-| `npm run e2e`           | Drives the built UI in Chrome through 13 browser checks  |
+| `npm run smoke`         | Boots the server and runs 15 API contract checks         |
+| `npm run e2e`           | Drives the built UI in Chrome through 15 browser checks  |
 | `npm run verify`        | Format check, lint, tests, build — the same gate CI runs |
 
 ## AI provider modes
@@ -190,33 +193,41 @@ Force a provider with `CADENCE_PROVIDER=local` (useful for demos and for keeping
 
 Copy `.env.example` to `.env` (never commit `.env`):
 
-| Variable           | Default     | Description                                                     |
-| :----------------- | :---------- | :-------------------------------------------------------------- |
-| `GEMINI_API_KEY`   | —           | Enables Gemini transcription and coaching                       |
-| `LLM_BASE_URL`     | —           | OpenAI-compatible base URL, e.g. `http://localhost:11434/v1`    |
-| `LLM_MODEL`        | —           | Model name for the compatible endpoint                          |
-| `OPENAI_API_KEY`   | —           | Key for the compatible endpoint (use `ollama` for local Ollama) |
-| `WHISPER_BASE_URL` | —           | OpenAI-compatible Whisper endpoint for audio transcription      |
-| `WHISPER_MODEL`    | `whisper-1` | Whisper model name                                              |
-| `CADENCE_PROVIDER` | `auto`      | `auto`, `local`, `gemini`, or `openai-compatible`               |
-| `PORT`             | `3000`      | HTTP port for the Express + Vite server                         |
-| `CADENCE_DATA_DIR` | `./data`    | Directory for `calls.json` and uploaded audio                   |
+| Variable                       | Default     | Description                                                                         |
+| :----------------------------- | :---------- | :---------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY`               | —           | Enables Gemini transcription and coaching                                           |
+| `LLM_BASE_URL`                 | —           | OpenAI-compatible base URL, e.g. `http://localhost:11434/v1`                        |
+| `LLM_MODEL`                    | —           | Model name for the compatible endpoint                                              |
+| `OPENAI_API_KEY`               | —           | Key for the compatible endpoint (use `ollama` for local Ollama)                     |
+| `WHISPER_BASE_URL`             | —           | OpenAI-compatible Whisper endpoint for audio transcription                          |
+| `WHISPER_MODEL`                | `whisper-1` | Whisper model name                                                                  |
+| `CADENCE_PROVIDER`             | `auto`      | `auto`, `local`, `gemini`, or `openai-compatible`                                   |
+| `PORT`                         | `3000`      | HTTP port for the Express + Vite server                                             |
+| `CADENCE_DATA_DIR`             | `./data`    | Directory for `calls.json` and uploaded audio                                       |
+| `CADENCE_AUTH_USER`            | —           | HTTP Basic user; set together with the password to gate the whole app               |
+| `CADENCE_AUTH_PASSWORD`        | —           | HTTP Basic password; without both values the API is open and the server warns       |
+| `CADENCE_TRUST_PROXY`          | —           | Set to `1` behind a reverse proxy so rate limits and logs see the real client IP    |
+| `CADENCE_RATE_LIMIT_MAX`       | `30`        | Requests per window for the three token-spending endpoints; `0` disables throttling |
+| `CADENCE_RATE_LIMIT_WINDOW_MS` | `60000`     | Rate-limit window length                                                            |
+| `CADENCE_PROVIDER_TIMEOUT_MS`  | `120000`    | Hard timeout for outbound LLM / transcription calls                                 |
 
 ## API
 
-| Method   | Endpoint               | Description                                                  |
-| :------- | :--------------------- | :----------------------------------------------------------- |
-| `GET`    | `/api/health`          | Health check: uptime, version, active provider               |
-| `GET`    | `/api/capabilities`    | Active provider mode and transcription support               |
-| `GET`    | `/api/calls`           | List persisted call records                                  |
-| `PATCH`  | `/api/calls/:id`       | Update speaker labels, bookmarks, notes, or next-step status |
-| `DELETE` | `/api/calls/:id`       | Delete a call and its uploaded audio                         |
-| `GET`    | `/api/audio/:filename` | Stream uploaded audio with HTTP `Range` support              |
-| `POST`   | `/api/transcribe`      | Transcribe uploaded or recorded audio                        |
-| `POST`   | `/api/analyze-call`    | Run diarization, sentiment timeline, and coaching pipeline   |
-| `POST`   | `/api/coach-chat`      | Follow-up coaching grounded in the call transcript           |
+| Method   | Endpoint               | Description                                                                   |
+| :------- | :--------------------- | :---------------------------------------------------------------------------- |
+| `GET`    | `/api/health`          | Uptime, version, provider, auth state, and whether storage survives a restart |
+| `GET`    | `/api/capabilities`    | Active provider mode and transcription support                                |
+| `GET`    | `/api/calls`           | List persisted call records                                                   |
+| `PATCH`  | `/api/calls/:id`       | Update speaker labels, bookmarks, notes, or next-step status                  |
+| `DELETE` | `/api/calls/:id`       | Delete a call and its uploaded audio                                          |
+| `GET`    | `/api/audio/:filename` | Stream uploaded audio with HTTP `Range` support                               |
+| `POST`   | `/api/transcribe`      | Transcribe uploaded or recorded audio                                         |
+| `POST`   | `/api/analyze-call`    | Run diarization, sentiment timeline, and coaching pipeline                    |
+| `POST`   | `/api/coach-chat`      | Follow-up coaching grounded in the call transcript                            |
 
 Every response carries `X-Request-Id`; unknown API routes return JSON 404s instead of the SPA shell.
+State-changing requests from another origin are rejected with `403` (`Sec-Fetch-Site` / `Origin`
+check), and 5xx bodies are generic — the underlying stack goes to the server log with the request id.
 
 ## Deployment
 
@@ -251,13 +262,44 @@ PORT=3000 CADENCE_DATA_DIR=/var/lib/cadence npm start
 Keep `CADENCE_DATA_DIR` on a writable volume: it holds `calls.json` and uploaded audio. If the filesystem
 is ephemeral, call history resets on restart or redeploy.
 
+### Public deployment
+
+The app is single-tenant, so a public URL means anyone can read every transcript. Before exposing a
+port, set both credentials:
+
+```bash
+CADENCE_AUTH_USER=demo CADENCE_AUTH_PASSWORD='a-long-random-password' \
+CADENCE_DATA_DIR=/var/lib/cadence PORT=3000 npm start
+```
+
+- **Authentication** — HTTP Basic over the whole app (the health probe stays public for platform
+  checks). Without both variables the server logs an explicit warning at boot.
+- **Cross-site writes** — `multipart/form-data` is a "simple request", so a browser can post it
+  cross-origin without a preflight. Mutating API calls are rejected unless they are same-origin.
+- **Throttling** — `/api/analyze-call`, `/api/transcribe`, and `/api/coach-chat` are limited to
+  30 requests per minute per IP. Behind a CDN or reverse proxy also set `CADENCE_TRUST_PROXY=1`,
+  otherwise every request shares the proxy's address.
+- **Timeouts** — outbound provider calls abort after 120 s (`CADENCE_PROVIDER_TIMEOUT_MS`), so a hung
+  upstream cannot pin a request open forever.
+- **Error redaction** — 500 responses never include file paths or provider bodies; those are logged
+  server-side with the `X-Request-Id`.
+- **CSP** — production responses carry a restrictive `Content-Security-Policy`; the three UI fonts are
+  self-hosted under `public/fonts/`, with no request to Google Fonts at runtime.
+
+**Serverless / read-only filesystems.** Platforms that mount the working directory read-only (for
+example `/opt/bytefaas` on a FaaS runtime) cannot create `<cwd>/data`; every call read used to fail with
+a bare 500. The server now probes the directory and, when it is not writable, falls back to
+`$TMPDIR/cadence-data`, logs a warning, and reports `"storage": { "ephemeral": true }` on
+`/api/health`. That keeps a demo alive, but records disappear on redeploy — mount a real volume and
+point `CADENCE_DATA_DIR` at it for anything you want to keep.
+
 ## Testing & quality
 
 ```bash
-npm test              # 67 unit tests: analytics, local analyzer, store contract, provider normalization, fallback strategy, listen/loopback checks, API client, focus trap, shortcuts, i18n
-npm run test:coverage # ~92% line / ~83% branch coverage
-npm run smoke         # boots the real server, 11 end-to-end API checks
-npm run e2e           # boots the production build, drives the UI in Chrome, 13 browser checks
+npm test              # 96 unit tests: analytics, local analyzer, store contract, provider normalization, fallback strategy, auth/CSRF, validation, rate limiting, error mapping, API client, focus trap, shortcuts, i18n
+npm run test:coverage # ~91.8% line / ~82.7% branch coverage
+npm run smoke         # boots the real server, 15 end-to-end API checks
+npm run e2e           # boots the production build, drives the UI in Chrome, 15 browser checks
 npm run lint          # ESLint (flat config) + tsc --noEmit in strict mode
 npm run format:check  # Prettier
 ```
@@ -266,9 +308,13 @@ What the suite actually protects:
 
 - **Persistence**: CRUD round-trips, atomic writes with no temp-file leaks, concurrent `addCallRecord`
   calls, concurrent field updates, corruption quarantine, and "an empty store stays empty".
-- **Store contract**: seven tests written against the `Store` interface — seeding, explicit empty
-  state, add/update/delete, unknown ids, concurrent adds, audio cleanup, traversal guards — so any
-  future adapter (SQLite, Postgres) is verified before it is trusted.
+- **Store contract**: nine tests written against the `Store` interface — seeding, explicit empty
+  state, add/update/delete, unknown ids, concurrent adds, audio cleanup (including orphan removal),
+  traversal guards — so any future adapter (SQLite, Postgres) is verified before it is trusted.
+- **Auth & request safety**: Basic-auth comparison in constant time, anonymous challenges, the
+  cross-site write guard, per-IP rate-limit windows, and rejection of malformed coach-chat payloads.
+- **Error contract**: 4xx messages stay actionable, 5xx bodies are generic, and timeouts, upload
+  limits and malformed JSON map to 504 / 413 / 400 instead of a blanket 500.
 - **Local engine**: diarization, sentiment classification, coaching card shape, and follow-up replies.
 - **Provider normalization**: a shared post-processing layer that repairs whatever an LLM returns —
   clamping scores, sorting the timeline, forcing exactly three coaching points, dropping blank turns,
@@ -284,8 +330,9 @@ What the suite actually protects:
   and path-traversal rejection.
 - **Browser flows** (`npm run e2e`): the production bundle driven by a real Chrome — ingest a call
   through the paste flow, filter the library, bookmark a turn and re-filter, flip the next-step
-  state, delete, open the overview tracker, trap focus inside dialogs, and hold the layout at
-  six widths from 1440 down to 390px.
+  state, confirm a guarded delete, open the overview tracker, trap focus inside dialogs, hold the
+  layout at six widths from 1440 down to 390px, prove `Space` activates a focused button instead of
+  playback, and show the first-run state after the library is emptied.
 
 CI runs format, lint/typecheck, tests, and a production build on **Node 20, 22, and 24**; a separate
 coverage job publishes the report as a build artifact, a second job boots the built server and runs
@@ -295,14 +342,19 @@ fails the build if the emitted CSS loses its Tailwind utilities.
 ## Project structure
 
 ```text
-├── server.ts                   # Entry point: boot, listen, graceful shutdown (34 lines)
+├── server.ts                   # Entry point: boot, data-dir/auth report, listen, graceful shutdown
 ├── server/
-│   ├── app.ts                  # Express composition: headers, logging, routing, Vite/static host
+│   ├── app.ts                  # Express composition: headers, auth, logging, routing, Vite/static host
+│   ├── auth.ts                 # Optional Basic gate + cross-site write guard
 │   ├── config.ts               # Env probes, provider capabilities, mime + enum resolution
-│   ├── errors.ts               # Provider failure → HTTP status mapping
+│   ├── errors.ts               # Provider failure → HTTP status mapping, with a redaction rule
+│   ├── http.ts                 # sendError: generic 5xx to the client, stack to the log
+│   ├── rateLimit.ts            # Fixed-window limiter for the token-spending endpoints
+│   ├── validation.ts           # Untrusted ingest / coach-chat payload checks and caps
 │   ├── selfcheck.ts            # Loopback owner probe (silent Windows port conflicts)
 │   ├── analysis/
 │   │   ├── types.ts            # AnalysisMeta / AnalysisResult contracts
+│   │   ├── http.ts             # Provider timeout wrapper + client-safe provider errors
 │   │   ├── normalize.ts        # Shared post-processing (clamping, sorting, backfilling)
 │   │   ├── normalize.test.ts
 │   │   ├── fallback.ts         # 503/UNAVAILABLE → local engine, in one tested seam
@@ -319,16 +371,17 @@ fails the build if the emitted CSS loses its Tailwind utilities.
 │   ├── localAnalyzer.test.ts
 │   ├── storage/
 │   │   ├── types.ts            # Store interface: the persistence seam
-│   │   ├── paths.ts            # Data-directory resolution and layout
+│   │   ├── paths.ts            # Data-directory resolution + read-only filesystem fallback
 │   │   ├── jsonFileStore.ts    # Atomic JSON implementation + queue + cache
 │   │   └── storeContract.test.ts # Interface-level tests every adapter must pass
 │   ├── store.ts                # Instance registry + function facade over Store
 │   └── store.test.ts
 ├── src/
 │   ├── api/client.ts           # Typed API client + ApiError contract
-│   ├── components/             # Sentiment graph, transcript, coaching card, overview, ingestion modal
+│   ├── components/             # Graph, transcript, coaching card, overview, ingestion, empty state, confirm dialog
 │   ├── data/sampleCalls.ts     # Seeded, realistic B2B calls
-│   ├── hooks/useDialogFocus.ts # Focus trap, initial focus, and focus restore
+│   ├── fonts.css               # Self-hosted @font-face rules (latin subsets)
+│   ├── hooks/useDialogFocus.ts # Focus trap, initial focus, scroll lock, focus restore
 │   ├── i18n/translations.ts    # English & Simplified Chinese dictionary
 │   ├── types/call.ts           # Shared domain types
 │   └── utils/                  # Pure analytics, exports, keyboard + tab traversal
@@ -339,9 +392,9 @@ fails the build if the emitted CSS loses its Tailwind utilities.
 │   └── social-preview.png      # GitHub social preview (1280×640)
 ├── scripts/
 │   ├── capture-docs.mjs        # Reproducible screenshot pipeline (Puppeteer + local Chrome)
-│   ├── smoke.mjs               # Boots the server and runs 11 end-to-end API checks
-│   └── e2e.mjs                 # Drives the built UI in Chrome: 13 browser flows
-├── public/                     # Favicon, PWA manifest, robots.txt, Open Graph cover
+│   ├── smoke.mjs               # Boots the server and runs 15 end-to-end API checks
+│   └── e2e.mjs                 # Drives the built UI in Chrome: 15 browser flows
+├── public/                     # Favicon, self-hosted fonts, PWA manifest, robots.txt, Open Graph cover
 ├── .github/workflows/ci.yml    # Node matrix, coverage artifact, CSS sanity guard, browser E2E
 ├── Dockerfile                  # Multi-stage self-hosting image
 └── docker-compose.yml          # One-command local / server deployment
@@ -351,7 +404,7 @@ fails the build if the emitted CSS loses its Tailwind utilities.
 
 - [ ] Streaming transcription so long calls render progressively
 - [ ] Object storage adapter behind the same store interface (S3-compatible)
-- [ ] Optional basic auth / reverse-proxy recipe for public deployments
+- [ ] Retention policy and a bulk archive/export for GDPR-style deletion requests
 - [ ] Snapshot tests for the coaching card and sentiment graph
 - [ ] Export to CRM-shaped JSON (Salesforce / HubSpot field mapping)
 

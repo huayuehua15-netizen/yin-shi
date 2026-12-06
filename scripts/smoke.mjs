@@ -101,6 +101,33 @@ try {
     assert(payload?.ok === true, 'health.ok is not true');
     assert(payload?.version === pkg.version, `version ${payload?.version} != ${pkg.version}`);
     assert(typeof payload?.uptimeSec === 'number', 'uptimeSec missing');
+    assert(payload?.authEnabled === false, 'auth should be off when no credentials are configured');
+    assert(payload?.storage?.driver === 'json-file', 'storage driver missing from health');
+    assert(
+      typeof payload?.storage?.ephemeral === 'boolean',
+      'health must say whether the data directory survives a restart'
+    );
+  });
+
+  await check('cross-site state-changing requests are blocked', async () => {
+    const { response, payload } = await json('/api/analyze-call', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'cross-site' },
+      body: JSON.stringify({ rawTranscript: 'should never be analysed' }),
+    });
+    assert(response.status === 403, `expected 403, got ${response.status}`);
+    assert(/cross-site/i.test(payload?.error ?? ''), 'blocked request did not explain why');
+  });
+
+  await check('an oversized JSON body returns 413 instead of 500', async () => {
+    const response = await fetch(`${BASE}/api/analyze-call`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rawTranscript: 'a'.repeat(37 * 1024 * 1024) }),
+    });
+    assert(response.status === 413, `expected 413, got ${response.status}`);
+    const payload = await response.json();
+    assert(typeof payload?.error === 'string', '413 body is not JSON with an error message');
   });
 
   await check('GET /api/capabilities exposes the provider mode', async () => {
@@ -130,6 +157,7 @@ try {
         callStage: 'Renewal & Expansion',
         sourceType: 'transcript',
         analysisEngine: 'local',
+        durationSec: -5,
         rawTranscript: [
           '[00:00] Sales Rep: Thanks for making time today — I want to focus on the renewal and the rollout timeline.',
           '[00:20] Prospect: We are still worried about the 18% price increase and the migration window.',
@@ -179,6 +207,29 @@ try {
   await check('Audio route rejects path traversal', async () => {
     const response = await fetch(`${BASE}/api/audio/..%2F..%2Fserver.ts`);
     assert(response.status >= 400, `traversal returned ${response.status}`);
+  });
+
+  await check('coach chat rejects malformed call context with 400', async () => {
+    const { response, payload } = await json('/api/coach-chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ call: { transcript: 'not-an-array' }, question: 'What now?' }),
+    });
+    assert(response.status === 400, `expected 400, got ${response.status}`);
+    assert(
+      typeof payload?.error === 'string' && !/TypeError|Cannot read/.test(payload.error),
+      `client saw an internal error: ${payload?.error}`
+    );
+  });
+
+  await check('PATCH rejects an oversized coach note', async () => {
+    assert(createdId, 'no call to patch (analysis step failed)');
+    const { response } = await json(`/api/calls/${createdId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ coachNoteUpdate: { turnId: 't1', note: 'n'.repeat(1001) } }),
+    });
+    assert(response.status === 400, `expected 400, got ${response.status}`);
   });
 
   await check('DELETE /api/calls/:id removes the record', async () => {

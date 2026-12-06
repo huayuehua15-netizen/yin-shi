@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { api } from './api/client';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { CoachingCard } from './components/CoachingCard';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { DiarizedTranscript } from './components/DiarizedTranscript';
+import { EmptyLibrary } from './components/EmptyLibrary';
 import { SentimentGraph } from './components/SentimentGraph';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { Sidebar } from './components/Sidebar';
@@ -47,6 +49,7 @@ export default function App() {
   const [copiedBrief, setCopiedBrief] = useState<boolean>(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
 
   // Inline Call Metadata & Speaker Roles Editor
   const [isEditingMeta, setIsEditingMeta] = useState<boolean>(false);
@@ -81,10 +84,11 @@ export default function App() {
       .then((persisted) => {
         if (hydratedRef.current) return;
         hydratedRef.current = true;
-        if (persisted.length === 0) return;
+        // An empty server response is authoritative: keep showing the demo
+        // calls and every later write targets records that do not exist.
         setCalls(persisted);
         setActiveCallId((prev) =>
-          persisted.some((call) => call.id === prev) ? prev : persisted[0].id
+          persisted.some((call) => call.id === prev) ? prev : (persisted[0]?.id ?? '')
         );
       })
       .catch(() => {
@@ -111,6 +115,10 @@ export default function App() {
 
   useEffect(() => {
     if (!isPlaying) return;
+    if (!activeCall) {
+      setIsPlaying(false);
+      return;
+    }
 
     if (activeCall.audioUrl && audioRef.current) {
       audioRef.current.playbackRate = playbackRate;
@@ -142,23 +150,26 @@ export default function App() {
 
   const handleSeek = useCallback(
     (targetSec: number) => {
+      if (!activeCall) return;
       const clamped = Math.min(activeCall.durationSec, Math.max(0, targetSec));
       setCurrentTimeSec(clamped);
       if (activeCall.audioUrl && audioRef.current) {
         audioRef.current.currentTime = clamped;
       }
     },
-    [activeCall.durationSec, activeCall.audioUrl]
+    [activeCall]
   );
 
   const handleTogglePlay = useCallback(() => {
+    if (!activeCall) return;
     if (currentTimeSec >= activeCall.durationSec) {
       handleSeek(0);
     }
     setIsPlaying((prev) => !prev);
-  }, [activeCall.durationSec, currentTimeSec, handleSeek]);
+  }, [activeCall, currentTimeSec, handleSeek]);
 
   const handleCopyBrief = async () => {
+    if (!activeCall) return;
     const markdown = formatCoachingBriefMarkdown(activeCall);
     try {
       await navigator.clipboard.writeText(markdown);
@@ -170,6 +181,7 @@ export default function App() {
   };
 
   const handleExportFormat = (format: 'md' | 'srt' | 'txt') => {
+    if (!activeCall) return;
     let content: string;
     let mime = 'text/plain;charset=utf-8';
     if (format === 'md') {
@@ -199,18 +211,20 @@ export default function App() {
   const resyncFromServer = useCallback(async () => {
     try {
       const fresh = await api.listCalls();
-      // An empty response means every call was removed; keep the optimistic
-      // state rather than rendering an empty workspace.
-      if (fresh.length === 0) return;
+      // Empty is a real state, not a failed sync: a deleted library must stay
+      // deleted instead of falling back to the bundled demo records.
       hydratedRef.current = true;
       setCalls(fresh);
-      setActiveCallId((prev) => (fresh.some((call) => call.id === prev) ? prev : fresh[0].id));
+      setActiveCallId((prev) =>
+        fresh.some((call) => call.id === prev) ? prev : (fresh[0]?.id ?? '')
+      );
     } catch {
       // The banner already explains the failure; retrying here would loop.
     }
   }, []);
 
   const patchActiveCall = async (payload: CallRecordPatch) => {
+    if (!activeCall) return;
     setSyncError(null);
     try {
       const updated = await api.updateCall(activeCall.id, payload);
@@ -222,6 +236,7 @@ export default function App() {
   };
 
   const openMetaEditor = () => {
+    if (!activeCall) return;
     setDraftTitle(activeCall.title);
     setDraftAccount(activeCall.accountName);
     setDraftSpeakerA(activeCall.speakerARole);
@@ -231,6 +246,7 @@ export default function App() {
 
   const saveMetaEdits = (e: FormEvent) => {
     e.preventDefault();
+    if (!activeCall) return;
     const title = draftTitle.trim() || activeCall.title;
     const accountName = draftAccount.trim() || activeCall.accountName;
     const speakerARole = draftSpeakerA.trim() || activeCall.speakerARole;
@@ -258,6 +274,7 @@ export default function App() {
   };
 
   const handleToggleBookmark = (turnId: string) => {
+    if (!activeCall) return;
     setCalls((prev) =>
       prev.map((c) =>
         c.id === activeCall.id
@@ -274,6 +291,7 @@ export default function App() {
   };
 
   const handleSaveCoachNote = (turnId: string, note: string) => {
+    if (!activeCall) return;
     const cleanNote = note.trim();
     setCalls((prev) =>
       prev.map((c) =>
@@ -291,6 +309,7 @@ export default function App() {
   };
 
   const handleToggleNextStep = () => {
+    if (!activeCall) return;
     const nextVal = !activeCall.coaching.nextStepCompleted;
     setCalls((prev) =>
       prev.map((c) =>
@@ -311,16 +330,24 @@ export default function App() {
     setIsPlaying(false);
   };
 
-  const handleDeleteCall = async (callId: string) => {
-    setCalls((prev) => {
-      const next = prev.filter((c) => c.id !== callId);
-      if (next.length > 0 && activeCallId === callId) {
-        setActiveCallId(next[0].id);
-      }
-      return next;
-    });
+  /** Opening the dialog is cheap; the destructive call only runs on confirm. */
+  const requestDeleteCall = (callId: string) => {
+    const target = calls.find((call) => call.id === callId);
+    if (!target) return;
+    setPendingDelete({ id: target.id, title: target.title });
+  };
+
+  const confirmDeleteCall = async () => {
+    if (!pendingDelete) return;
+    const { id } = pendingDelete;
+    setPendingDelete(null);
+    const remaining = calls.filter((call) => call.id !== id);
+    setCalls(remaining);
+    if (activeCallId === id) {
+      setActiveCallId(remaining[0]?.id ?? '');
+    }
     try {
-      await api.deleteCall(callId);
+      await api.deleteCall(id);
     } catch (err) {
       setSyncError(err instanceof Error ? err.message : 'Unable to delete this call.');
       void resyncFromServer();
@@ -335,7 +362,9 @@ export default function App() {
   // Global keyboard shortcuts: playback, library navigation, and dialogs.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const action = resolveShortcut(event, { overlayOpen: uploadModalOpen || shortcutsOpen });
+      const action = resolveShortcut(event, {
+        overlayOpen: uploadModalOpen || shortcutsOpen || pendingDelete !== null,
+      });
       if (!action) return;
 
       if (action === 'toggle-play' || action === 'seek-backward' || action === 'seek-forward') {
@@ -386,12 +415,38 @@ export default function App() {
     handleTogglePlay,
     uploadModalOpen,
     shortcutsOpen,
+    pendingDelete,
   ]);
 
   const localizedStage =
-    activeCall.callStage && activeCall.callStage in t.callStages
+    activeCall?.callStage && activeCall.callStage in t.callStages
       ? t.callStages[activeCall.callStage as CallStage]
-      : activeCall.callStage;
+      : activeCall?.callStage;
+
+  if (!activeCall) {
+    return (
+      <>
+        <EmptyLibrary
+          locale={locale}
+          onToggleLocale={handleToggleLocale}
+          onOpenUpload={() => openModal('upload')}
+        />
+        {uploadModalOpen && (
+          <UploadCallModal
+            key={uploadModalMode}
+            isOpen={uploadModalOpen}
+            initialMode={uploadModalMode}
+            locale={locale}
+            onClose={() => setUploadModalOpen(false)}
+            onCallAnalyzed={handleCallAnalyzed}
+          />
+        )}
+        {shortcutsOpen && (
+          <ShortcutsModal locale={locale} onClose={() => setShortcutsOpen(false)} />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
@@ -403,7 +458,7 @@ export default function App() {
         onChangeView={setActiveView}
         onSelectCall={setActiveCallId}
         onOpenUploadModal={openModal}
-        onDeleteCall={(id) => void handleDeleteCall(id)}
+        onDeleteCall={requestDeleteCall}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -646,6 +701,18 @@ export default function App() {
       )}
 
       {shortcutsOpen && <ShortcutsModal locale={locale} onClose={() => setShortcutsOpen(false)} />}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={t.deleteConfirmTitle}
+          subject={pendingDelete.title}
+          body={t.deleteConfirmBody}
+          confirmLabel={t.deleteConfirmAction}
+          cancelLabel={t.deleteConfirmCancel}
+          onConfirm={() => void confirmDeleteCall()}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
     </div>
   );
 }

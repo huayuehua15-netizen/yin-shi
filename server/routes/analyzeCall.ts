@@ -1,15 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import type { Express, Request, Response } from 'express';
 import { getStore } from '../store';
 import {
   getProviderCapabilities,
   hasAudioTranscriptionBackend,
   hasValidGeminiKey,
+  MAX_UPLOAD_BYTES,
   resolveAudioMimeType,
   resolveCallStage,
   resolveMethodology,
 } from '../config';
-import { extractErrorDetails } from '../errors';
-import { normalizeSpeakerNames } from '../../src/utils/callAnalytics';
+import { sendError } from '../http';
+import { estimateBase64Bytes, normalizeAnalyzeFields } from '../validation';
 import { analyzeTranscriptLocally } from '../localAnalyzer';
 import { withLocalFallback } from '../analysis/fallback';
 import {
@@ -56,26 +58,25 @@ export function registerAnalyzeCallRoute(app: Express, upload: MultipartUpload):
 
   // Full sales call ingestion & coaching intelligence pipeline (Gemini, Ollama/OpenAI, or Zero-Key Local Engine)
   app.post('/api/analyze-call', upload.single('audio'), async (req: Request, res: Response) => {
+    // Set as soon as the upload lands on disk; removed if the request fails so a
+    // rejected analysis never leaves an orphan file behind.
+    let storedAudioUrl: string | undefined;
     try {
       const capabilities = getProviderCapabilities();
-      const callId = `call-${Date.now()}`;
-      const title =
-        typeof req.body?.title === 'string' && req.body.title.trim()
-          ? req.body.title.trim()
-          : req.file?.originalname
-            ? req.file.originalname.replace(/\.[^/.]+$/, '')
-            : 'Uploaded Sales Call';
-      const accountName =
-        typeof req.body?.accountName === 'string' && req.body.accountName.trim()
-          ? req.body.accountName.trim()
-          : 'Prospect Account';
-      const speakerNames = normalizeSpeakerNames(
-        String(req.body?.speakerARole || 'Sales Rep'),
-        String(req.body?.speakerBRole || 'Prospect')
-      );
+      // A timestamp id collides when two clients post in the same millisecond,
+      // and `Store.add` would silently replace the earlier call. A UUID cannot.
+      const callId = `call-${randomUUID()}`;
+      const fallbackTitle = req.file?.originalname
+        ? req.file.originalname.replace(/\.[^/.]+$/, '')
+        : 'Uploaded Sales Call';
+      const fields = normalizeAnalyzeFields(req.body, fallbackTitle);
+      if (!fields.ok) {
+        res.status(fields.status).json({ error: fields.error });
+        return;
+      }
+      const { title, accountName, speakerARole, speakerBRole, durationHintSec } = fields.value;
       const methodology = resolveMethodology(req.body?.methodology);
       const callStage = resolveCallStage(req.body?.callStage);
-      const durationHintSec = Number(req.body?.durationSec || 0) || undefined;
       const sourceType =
         req.body?.sourceType === 'microphone'
           ? 'microphone'
@@ -83,9 +84,7 @@ export function registerAnalyzeCallRoute(app: Express, upload: MultipartUpload):
             ? 'transcript'
             : 'uploaded';
 
-      let rawTranscript =
-        typeof req.body?.rawTranscript === 'string' ? req.body.rawTranscript.trim() : '';
-      let storedAudioUrl: string | undefined;
+      let rawTranscript = fields.value.rawTranscript;
 
       if (req.file) {
         const mimeType = resolveAudioMimeType(req.file.mimetype, req.file.originalname);
@@ -96,8 +95,8 @@ export function registerAnalyzeCallRoute(app: Express, upload: MultipartUpload):
               getGeminiClient(),
               req.file.buffer.toString('base64'),
               mimeType,
-              speakerNames.speakerARole,
-              speakerNames.speakerBRole
+              speakerARole,
+              speakerBRole
             );
           } else if (hasAudioTranscriptionBackend()) {
             rawTranscript = await transcribeWithOpenAiCompatible(
@@ -112,18 +111,23 @@ export function registerAnalyzeCallRoute(app: Express, upload: MultipartUpload):
         typeof req.body?.audioBase64 === 'string' &&
         req.body.audioBase64
       ) {
+        const audioBase64 = req.body.audioBase64 as string;
+        if (estimateBase64Bytes(audioBase64) > MAX_UPLOAD_BYTES) {
+          res.status(413).json({ error: 'Audio payload exceeds the 25 MB upload limit.' });
+          return;
+        }
         const mimeType = resolveAudioMimeType(req.body.mimeType, 'recording.webm');
         if (hasValidGeminiKey()) {
           rawTranscript = await transcribeWithGemini(
             getGeminiClient(),
-            req.body.audioBase64,
+            audioBase64,
             mimeType,
-            speakerNames.speakerARole,
-            speakerNames.speakerBRole
+            speakerARole,
+            speakerBRole
           );
         } else if (hasAudioTranscriptionBackend()) {
           rawTranscript = await transcribeWithOpenAiCompatible(
-            Buffer.from(req.body.audioBase64, 'base64'),
+            Buffer.from(audioBase64, 'base64'),
             'recording.webm',
             mimeType
           );
@@ -131,6 +135,8 @@ export function registerAnalyzeCallRoute(app: Express, upload: MultipartUpload):
       }
 
       if (!rawTranscript) {
+        await store.removeAudio(storedAudioUrl);
+        storedAudioUrl = undefined;
         res.status(400).json({
           error: capabilities.audioTranscription
             ? 'Provide an audio recording or a transcript to generate coaching intelligence.'
@@ -146,8 +152,8 @@ export function registerAnalyzeCallRoute(app: Express, upload: MultipartUpload):
       const meta: AnalysisMeta = {
         title,
         accountName,
-        speakerARole: speakerNames.speakerARole,
-        speakerBRole: speakerNames.speakerBRole,
+        speakerARole,
+        speakerBRole,
         methodology,
         callStage,
         durationHintSec,
@@ -165,8 +171,8 @@ export function registerAnalyzeCallRoute(app: Express, upload: MultipartUpload):
           year: 'numeric',
         }),
         durationSec: analysis.durationSec,
-        speakerARole: speakerNames.speakerARole,
-        speakerBRole: speakerNames.speakerBRole,
+        speakerARole,
+        speakerBRole,
         methodology,
         callStage,
         audioUrl: storedAudioUrl,
@@ -180,8 +186,10 @@ export function registerAnalyzeCallRoute(app: Express, upload: MultipartUpload):
       await store.add(callRecord);
       res.json({ call: callRecord });
     } catch (err) {
-      const { status, message } = extractErrorDetails(err);
-      res.status(status).json({ error: message });
+      if (storedAudioUrl) {
+        await store.removeAudio(storedAudioUrl).catch(() => undefined);
+      }
+      sendError(res, err);
     }
   });
 }

@@ -116,12 +116,7 @@ export class JsonFileStore implements Store {
       const target = calls.find((call) => call.id === id);
       const remaining = calls.filter((call) => call.id !== id);
       await this.persist(remaining);
-
-      if (target?.audioUrl?.startsWith('/api/audio/')) {
-        const safeName = path.basename(target.audioUrl);
-        await fs.unlink(path.join(this.paths.uploadsDir, safeName)).catch(() => undefined);
-      }
-
+      await this.removeAudio(target?.audioUrl);
       return remaining;
     });
   }
@@ -133,6 +128,17 @@ export class JsonFileStore implements Store {
     const safeFilename = `${callId.replace(/[^a-zA-Z0-9_-]/g, '')}${safeExt}`;
     await fs.writeFile(path.join(this.paths.uploadsDir, safeFilename), buffer);
     return `/api/audio/${safeFilename}`;
+  }
+
+  async removeAudio(publicUrl: string | undefined): Promise<void> {
+    if (!publicUrl?.startsWith('/api/audio/')) {
+      return;
+    }
+    const safeName = path.basename(publicUrl);
+    if (!safeName || safeName !== publicUrl.slice('/api/audio/'.length)) {
+      return;
+    }
+    await fs.unlink(path.join(this.paths.uploadsDir, safeName)).catch(() => undefined);
   }
 
   resolveAudioPath(filename: string): string | null {

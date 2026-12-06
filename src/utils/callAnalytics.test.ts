@@ -146,6 +146,19 @@ test('formatDurationLabel formats seconds and minutes accurately', () => {
   assert.equal(formatDurationLabel(708), '11m 48s');
 });
 
+test('formatDurationLabel switches to hours for long calls', () => {
+  assert.equal(formatDurationLabel(3600), '1h');
+  assert.equal(formatDurationLabel(7200), '2h');
+  assert.equal(formatDurationLabel(7500), '2h 5m');
+});
+
+test('formatSrtTimestamp never emits an invalid 1000 ms field', () => {
+  assert.equal(formatSrtTimestamp(59.9996), '00:01:00,000');
+  assert.equal(formatSrtTimestamp(0.9996), '00:00:01,000');
+  assert.equal(formatSrtTimestamp(3599.9999), '01:00:00,000');
+  assert.equal(formatSrtTimestamp(0.0004), '00:00:00,000');
+});
+
 test('computeTalkRatio calculates speaker A vs speaker B percentages summing to 100', () => {
   const ratio = computeTalkRatio(sampleSegments);
   assert.equal(ratio.speakerASec, 40);

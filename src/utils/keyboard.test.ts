@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isEditableTarget, resolveShortcut } from './keyboard';
+import { isEditableTarget, isInteractiveTarget, resolveShortcut } from './keyboard';
 
 function press(key: string, overrides: Record<string, unknown> = {}) {
   return { key, ...overrides };
@@ -47,4 +47,36 @@ test('overlay mode only honors escape', () => {
   assert.equal(resolveShortcut(press('Escape'), { overlayOpen: true }), 'close-overlay');
   assert.equal(resolveShortcut(press(' '), { overlayOpen: true }), null);
   assert.equal(resolveShortcut(press('j'), { overlayOpen: true }), null);
+});
+
+test('space activates the focused control instead of starting playback', () => {
+  const button = {
+    tagName: 'BUTTON',
+    isContentEditable: false,
+    getAttribute: () => null,
+  } as unknown as EventTarget;
+  const link = {
+    tagName: 'A',
+    isContentEditable: false,
+    getAttribute: () => null,
+  } as unknown as EventTarget;
+  const fakeButton = {
+    tagName: 'DIV',
+    isContentEditable: false,
+    getAttribute: (name: string) => (name === 'role' ? 'button' : null),
+  } as unknown as EventTarget;
+
+  assert.equal(isInteractiveTarget(button), true);
+  assert.equal(isInteractiveTarget(link), true);
+  assert.equal(isInteractiveTarget(fakeButton), true);
+  assert.equal(resolveShortcut(press(' ', { target: button }), { overlayOpen: false }), null);
+  assert.equal(resolveShortcut(press(' ', { target: link }), { overlayOpen: false }), null);
+  assert.equal(resolveShortcut(press(' ', { target: fakeButton }), { overlayOpen: false }), null);
+
+  // Arrow shortcuts still work while a button has focus.
+  assert.equal(
+    resolveShortcut(press('ArrowRight', { target: button }), { overlayOpen: false }),
+    'seek-forward'
+  );
+  assert.equal(isInteractiveTarget(null), false);
 });
