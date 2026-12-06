@@ -36,7 +36,12 @@ export function useDialogFocus(containerRef: RefObject<HTMLElement | null>, isOp
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    const initial = collectFocusable(container)[0] ?? container;
+    // Dialogs whose first control is a destructive/incidental action can opt
+    // into focusing the panel itself, so the initial view has no focus ring.
+    const initial =
+      container.dataset.initialFocus === 'container'
+        ? container
+        : (collectFocusable(container)[0] ?? container);
     initial.focus({ preventScroll: true });
 
     const handleKeyDown = (event: KeyboardEvent) => {

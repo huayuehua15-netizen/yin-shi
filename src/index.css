@@ -5,13 +5,55 @@
   --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Warm paper + ink neutrals replace the default cool slate scale. */
+  --color-slate-50: #faf9f6;
+  --color-slate-100: #f3f1ea;
+  --color-slate-200: #e6e2d8;
+  --color-slate-300: #d2cdc1;
+  --color-slate-400: #a9a398;
+  --color-slate-500: #7b756a;
+  --color-slate-600: #5c574d;
+  --color-slate-700: #413d35;
+  --color-slate-800: #2a2822;
+  --color-slate-900: #171814;
+  --color-slate-950: #0e0f0d;
+
+  /* A deeper, less "default Tailwind" cobalt. */
+  --color-blue-50: #eef1fe;
+  --color-blue-100: #dfe5fd;
+  --color-blue-200: #c4cffb;
+  --color-blue-300: #9daff7;
+  --color-blue-400: #7089f0;
+  --color-blue-500: #4a63e6;
+  --color-blue-600: #2c46d6;
+  --color-blue-700: #2236b4;
+  --color-blue-800: #1d2e91;
+  --color-blue-900: #1b2a75;
+
+  --color-emerald-50: #eef6f1;
+  --color-emerald-100: #d9ece2;
+  --color-emerald-200: #b4d8c6;
+  --color-emerald-600: #2f7d5e;
+  --color-emerald-700: #24624a;
+  --color-emerald-800: #1d4f3c;
+  --color-emerald-950: #0f2e23;
+
+  --color-green-600: #2f7d5e;
+  --color-green-700: #24624a;
+
+  --color-paper: #f6f5f1;
+  --color-ink: #14161a;
+  --color-line: #e6e2d8;
 }
 
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1,
@@ -19,6 +61,66 @@
   h3,
   h4 {
     font-family: var(--font-display);
+    letter-spacing: -0.022em;
+  }
+
+  ::selection {
+    background: #dbe2ff;
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  /* Small caps label used above sections and data. */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-slate-500);
+  }
+
+  .timeline-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 16px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .timeline-range::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 999px;
+    background: transparent;
+  }
+
+  .timeline-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    margin-top: -5px;
+    border-radius: 999px;
+    background: var(--color-ink);
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 1px var(--color-ink);
+  }
+
+  .timeline-range::-moz-range-track {
+    height: 3px;
+    border-radius: 999px;
+    background: transparent;
+  }
+
+  .timeline-range::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 999px;
+    background: var(--color-ink);
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 1px var(--color-ink);
   }
 }
 

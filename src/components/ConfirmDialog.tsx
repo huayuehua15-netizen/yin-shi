@@ -52,7 +52,7 @@ export function ConfirmDialog({
         type="button"
         aria-label={cancelLabel}
         onClick={onCancel}
-        className="fixed inset-0 bg-slate-900/40"
+        className="fixed inset-0 bg-slate-950/50"
       />
       <div
         ref={dialogRef}
@@ -60,23 +60,26 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-body"
-        className="relative z-10 w-full max-w-md bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xl"
+        className="relative z-10 w-full max-w-md bg-white border border-slate-200 rounded-lg p-5 sm:p-6"
       >
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full bg-red-50 text-red-700">
+          <span className="mt-0.5 shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-md bg-red-50 text-red-600">
             <AlertTriangle className="w-4 h-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <h2
               id="confirm-dialog-title"
-              className="font-display text-base font-semibold text-slate-950"
+              className="font-display text-[15px] font-semibold text-slate-950"
             >
               {title}
             </h2>
             {subject && (
-              <p className="mt-1 text-sm font-medium text-slate-900 break-words">{subject}</p>
+              <p className="mt-1 text-[13px] font-medium text-slate-900 break-words">{subject}</p>
             )}
-            <p id="confirm-dialog-body" className="mt-1.5 text-sm leading-relaxed text-slate-600">
+            <p
+              id="confirm-dialog-body"
+              className="mt-1.5 text-[12px] leading-relaxed text-slate-500"
+            >
               {body}
             </p>
           </div>
@@ -85,14 +88,14 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="px-3 py-1.5 rounded-md text-[12px] font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${confirmClass}`}
+            className={`px-3.5 py-1.5 rounded-md text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${confirmClass}`}
           >
             {confirmLabel}
           </button>

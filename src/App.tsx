@@ -449,7 +449,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex bg-paper text-slate-900">
       <Sidebar
         calls={calls}
         activeCallId={activeCall.id}
@@ -486,11 +486,11 @@ export default function App() {
           />
         )}
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1440px] w-full mx-auto space-y-6">
+        <main className="flex-1 px-4 sm:px-7 lg:px-10 py-7 max-w-[1440px] w-full mx-auto space-y-5">
           {syncError && (
             <div
               role="alert"
-              className="px-4 py-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800"
+              className="px-3.5 py-2.5 rounded-md bg-red-50 text-[12px] text-red-700 flex items-start gap-2"
             >
               {syncError}
             </div>
@@ -508,20 +508,22 @@ export default function App() {
             />
           ) : (
             <>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 text-balance">
+                    <h1 className="font-display text-[28px] sm:text-[32px] leading-[1.12] font-semibold tracking-[-0.03em] text-slate-950 text-balance">
                       {activeCall.title}
                     </h1>
-                    <p className="mt-1.5 text-sm text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-medium text-slate-800">{activeCall.accountName}</span>
+                    <p className="mt-2.5 text-[12px] text-slate-500 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-700">
+                        {activeCall.accountName}
+                      </span>
                       <span className="text-slate-300" aria-hidden="true">
-                        ·
+                        /
                       </span>
                       <span>{activeCall.callDate}</span>
                       <span className="text-slate-300" aria-hidden="true">
-                        ·
+                        /
                       </span>
                       <span className="font-mono tabular-nums">
                         {formatDurationLabel(activeCall.durationSec)}
@@ -529,13 +531,13 @@ export default function App() {
                       {localizedStage && (
                         <>
                           <span className="text-slate-300" aria-hidden="true">
-                            ·
+                            /
                           </span>
                           <span>{localizedStage}</span>
                         </>
                       )}
                       <span className="text-slate-300" aria-hidden="true">
-                        ·
+                        /
                       </span>
                       <span>
                         {activeCall.speakerARole} {t.vs} {activeCall.speakerBRole}
@@ -547,9 +549,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={openMetaEditor}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 self-start"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 whitespace-nowrap shrink-0 self-start transition-colors"
                     >
-                      <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                      <Pencil className="w-3.5 h-3.5" />
                       <span>{t.editRoles}</span>
                     </button>
                   )}
@@ -558,12 +560,12 @@ export default function App() {
                 {isEditingMeta && (
                   <form
                     onSubmit={saveMetaEdits}
-                    className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+                    className="bg-white border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
                   >
                     <div>
                       <label
                         htmlFor="edit-call-title"
-                        className="block text-xs font-medium text-slate-600 mb-1"
+                        className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-400 mb-1.5"
                       >
                         {t.callTitle}
                       </label>
@@ -572,13 +574,13 @@ export default function App() {
                         type="text"
                         value={draftTitle}
                         onChange={(e) => setDraftTitle(e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        className="w-full px-2.5 py-1.5 text-[12px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor="edit-account-name"
-                        className="block text-xs font-medium text-slate-600 mb-1"
+                        className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-400 mb-1.5"
                       >
                         {t.accountName}
                       </label>
@@ -587,13 +589,13 @@ export default function App() {
                         type="text"
                         value={draftAccount}
                         onChange={(e) => setDraftAccount(e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        className="w-full px-2.5 py-1.5 text-[12px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor="edit-speaker-a"
-                        className="block text-xs font-medium text-slate-600 mb-1"
+                        className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-400 mb-1.5"
                       >
                         {t.speakerALabel}
                       </label>
@@ -602,13 +604,13 @@ export default function App() {
                         type="text"
                         value={draftSpeakerA}
                         onChange={(e) => setDraftSpeakerA(e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        className="w-full px-2.5 py-1.5 text-[12px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor="edit-speaker-b"
-                        className="block text-xs font-medium text-slate-600 mb-1"
+                        className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-400 mb-1.5"
                       >
                         {t.speakerBLabel}
                       </label>
@@ -617,20 +619,20 @@ export default function App() {
                         type="text"
                         value={draftSpeakerB}
                         onChange={(e) => setDraftSpeakerB(e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        className="w-full px-2.5 py-1.5 text-[12px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
                       />
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         type="submit"
-                        className="px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-md bg-slate-900 text-white text-[11px] font-medium hover:bg-slate-800 whitespace-nowrap"
                       >
                         {t.save}
                       </button>
                       <button
                         type="button"
                         onClick={() => setIsEditingMeta(false)}
-                        className="px-3 py-1.5 rounded-md border border-slate-200 text-xs text-slate-600 hover:bg-slate-50 whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-md text-[11px] text-slate-500 hover:text-slate-900 hover:bg-slate-100 whitespace-nowrap"
                       >
                         {t.cancel}
                       </button>
@@ -659,7 +661,7 @@ export default function App() {
                 onSeek={handleSeek}
               />
 
-              <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
                 <div className="xl:col-span-7 min-w-0">
                   <DiarizedTranscript
                     key={activeCall.id}

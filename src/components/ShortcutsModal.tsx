@@ -1,4 +1,4 @@
-import { Keyboard, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useRef } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { getTranslations, type Locale } from '../i18n/translations';
@@ -26,7 +26,7 @@ export function ShortcutsModal({ locale, onClose }: ShortcutsModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-[2px]"
       role="presentation"
       onClick={onClose}
     >
@@ -35,17 +35,17 @@ export function ShortcutsModal({ locale, onClose }: ShortcutsModalProps) {
         aria-modal="true"
         aria-labelledby="shortcuts-title"
         ref={dialogRef}
-        className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+        tabIndex={-1}
+        data-initial-focus="container"
+        className="w-full max-w-md bg-white rounded-lg border border-slate-200 overflow-hidden focus:outline-none"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900 text-white">
-              <Keyboard className="w-4 h-4" />
-            </span>
+        <div className="flex items-start justify-between px-5 py-4 border-b border-slate-200">
+          <div>
+            <span className="eyebrow text-slate-400">Keyboard</span>
             <h2
               id="shortcuts-title"
-              className="font-display text-base font-semibold text-slate-950"
+              className="mt-1.5 font-display text-[16px] font-semibold text-slate-950"
             >
               {t.shortcutsTitle}
             </h2>
@@ -54,21 +54,21 @@ export function ShortcutsModal({ locale, onClose }: ShortcutsModalProps) {
             type="button"
             onClick={onClose}
             aria-label={t.closeDialogAria}
-            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <ul className="px-5 py-2 divide-y divide-slate-100">
+        <ul className="px-5 py-1.5 divide-y divide-slate-100">
           {shortcuts.map((shortcut) => (
             <li key={shortcut.label} className="flex items-center justify-between gap-4 py-2.5">
-              <span className="text-sm text-slate-700">{shortcut.label}</span>
+              <span className="text-[12px] text-slate-600">{shortcut.label}</span>
               <span className="flex items-center gap-1 shrink-0">
                 {shortcut.keys.map((key) => (
                   <kbd
                     key={key}
-                    className="inline-flex min-w-7 items-center justify-center px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 font-mono text-[11px] text-slate-600 shadow-xs"
+                    className="inline-flex min-w-7 items-center justify-center px-1.5 py-0.5 rounded border border-slate-200 bg-white font-mono text-[10px] text-slate-500"
                   >
                     {key}
                   </kbd>
@@ -78,7 +78,7 @@ export function ShortcutsModal({ locale, onClose }: ShortcutsModalProps) {
           ))}
         </ul>
 
-        <p className="px-5 pb-4 text-xs text-slate-500">{t.shortcutsFooter}</p>
+        <p className="px-5 pb-4 text-[11px] text-slate-400">{t.shortcutsFooter}</p>
       </div>
     </div>
   );

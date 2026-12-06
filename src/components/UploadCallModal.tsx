@@ -567,43 +567,48 @@ export function UploadCallModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="upload-call-modal-title"
-      ref={dialogRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-[2px]"
     >
-      <div className="w-full max-w-xl bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        data-initial-focus="container"
+        className="w-full max-w-xl bg-white border border-slate-200 rounded-lg overflow-hidden max-h-[92vh] flex flex-col focus:outline-none"
+      >
+        <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
           <div>
+            <span className="eyebrow text-slate-400">{t.brandName}</span>
             <h2
               id="upload-call-modal-title"
-              className="font-display text-base font-semibold text-slate-900"
+              className="mt-1.5 font-display text-[17px] font-semibold tracking-[-0.02em] text-slate-900"
             >
               {t.ingestModalTitle}
             </h2>
-            <p className="text-xs text-slate-500">{t.ingestModalSubtitle}</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">{t.ingestModalSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isAnalyzing}
             aria-label={t.closeModalAria}
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleAnalyzeSubmit} className="p-6 space-y-4 overflow-y-auto">
+        <form onSubmit={handleAnalyzeSubmit} className="p-5 space-y-4 overflow-y-auto">
           {/* 3-Tab Mode Switcher */}
-          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="grid grid-cols-3 gap-0.5 p-0.5 bg-slate-100 rounded-md">
             <button
               type="button"
               onClick={() => {
                 setMode('upload');
                 setErrorMessage(null);
               }}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-md whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-[5px] whitespace-nowrap ${
                 mode === 'upload'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-slate-900'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -616,9 +621,9 @@ export function UploadCallModal({
                 setMode('record');
                 setErrorMessage(null);
               }}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-md whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-[5px] whitespace-nowrap ${
                 mode === 'record'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-slate-900'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -631,9 +636,9 @@ export function UploadCallModal({
                 setMode('transcript');
                 setErrorMessage(null);
               }}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-md whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-[5px] whitespace-nowrap ${
                 mode === 'transcript'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'bg-white text-slate-900'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -651,10 +656,10 @@ export function UploadCallModal({
                 }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
-                className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors ${
+                className={`border border-dashed rounded-lg p-7 text-center transition-colors ${
                   isDragging
-                    ? 'border-blue-600 bg-blue-50/70'
-                    : 'border-slate-300 bg-slate-50/70 hover:border-slate-400'
+                    ? 'border-blue-600 bg-blue-50/60'
+                    : 'border-slate-300 bg-slate-50/60 hover:border-slate-400'
                 }`}
               >
                 <input
@@ -687,7 +692,7 @@ export function UploadCallModal({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-800 hover:bg-slate-50"
+                      className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-slate-200 text-[11px] font-medium text-slate-800 hover:border-slate-300 hover:bg-slate-50"
                     >
                       {t.browseAudioFiles}
                     </button>
@@ -699,7 +704,7 @@ export function UploadCallModal({
                 <div>
                   <label
                     htmlFor="upload-accompanying-transcript"
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-[11px] font-medium text-slate-500 mb-1.5"
                   >
                     {t.uploadTranscriptLabel}
                   </label>
@@ -708,8 +713,9 @@ export function UploadCallModal({
                     rows={3}
                     value={uploadTranscript}
                     onChange={(e) => setUploadTranscript(e.target.value)}
+                    spellCheck={false}
                     placeholder={t.uploadTranscriptPlaceholder}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
                   />
                 </div>
               )}
@@ -717,7 +723,7 @@ export function UploadCallModal({
           )}
 
           {mode === 'record' && (
-            <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-4">
+            <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/60 space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold text-slate-900">
@@ -731,16 +737,16 @@ export function UploadCallModal({
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="font-mono tabular-nums text-sm font-semibold text-slate-800">
+                  <span className="font-mono tabular-nums text-[13px] font-medium text-slate-800">
                     {formatTimestamp(recordSeconds)}
                   </span>
                   {isRecording ? (
                     <button
                       type="button"
                       onClick={stopRecording}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 text-white text-xs font-medium hover:bg-red-700 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-red-600 text-white text-[11px] font-medium hover:bg-red-700 whitespace-nowrap"
                     >
-                      <Square className="w-3.5 h-3.5 fill-current" />
+                      <Square className="w-3 h-3 fill-current" />
                       <span>
                         {capabilities?.audioTranscription ? t.stopAndTranscribe : t.stopRecording}
                       </span>
@@ -750,19 +756,19 @@ export function UploadCallModal({
                       type="button"
                       onClick={() => void startRecording()}
                       disabled={isTranscribing || isAnalyzing}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-700 text-white text-xs font-medium hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 text-white text-[11px] font-medium hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
                     >
-                      <Mic className="w-3.5 h-3.5" />
+                      <Mic className="w-3 h-3" />
                       <span>{recordedBlob ? t.reRecord : t.startRecording}</span>
                     </button>
                   )}
                 </div>
               </div>
 
-              <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
                 <div
                   style={{ width: `${isRecording ? Math.max(8, micLevel) : 0}%` }}
-                  className="h-full bg-blue-700 transition-all duration-100"
+                  className="h-full bg-blue-600 transition-all duration-100"
                 />
               </div>
 
@@ -790,8 +796,9 @@ export function UploadCallModal({
                   rows={4}
                   value={transcribedText}
                   onChange={(e) => setTranscribedText(e.target.value)}
+                  spellCheck={false}
                   placeholder={t.micTranscriptPlaceholder}
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
                 />
               </div>
             </div>
@@ -801,7 +808,7 @@ export function UploadCallModal({
             <div>
               <label
                 htmlFor="paste-transcript-input"
-                className="block text-xs font-medium text-slate-700 mb-1.5"
+                className="block text-[11px] font-medium text-slate-500 mb-1.5"
               >
                 {t.rawTranscriptLabel}
               </label>
@@ -810,8 +817,9 @@ export function UploadCallModal({
                 rows={5}
                 value={pastedTranscript}
                 onChange={(e) => setPastedTranscript(e.target.value)}
+                spellCheck={false}
                 placeholder={t.rawTranscriptPlaceholder}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               />
             </div>
           )}
@@ -821,7 +829,7 @@ export function UploadCallModal({
             <div>
               <label
                 htmlFor="call-title-input"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-[11px] font-medium text-slate-500 mb-1.5"
               >
                 {t.callTitle}
               </label>
@@ -831,14 +839,14 @@ export function UploadCallModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={t.callTitlePlaceholder}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               />
             </div>
 
             <div>
               <label
                 htmlFor="account-name-input"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-[11px] font-medium text-slate-500 mb-1.5"
               >
                 {t.accountName}
               </label>
@@ -848,14 +856,14 @@ export function UploadCallModal({
                 value={accountName}
                 onChange={(e) => setAccountName(e.target.value)}
                 placeholder={t.accountNamePlaceholder}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               />
             </div>
 
             <div>
               <label
                 htmlFor="speaker-a-input"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-[11px] font-medium text-slate-500 mb-1.5"
               >
                 {t.speakerAField}
               </label>
@@ -864,14 +872,14 @@ export function UploadCallModal({
                 type="text"
                 value={speakerARole}
                 onChange={(e) => setSpeakerARole(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               />
             </div>
 
             <div>
               <label
                 htmlFor="speaker-b-input"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-[11px] font-medium text-slate-500 mb-1.5"
               >
                 {t.speakerBField}
               </label>
@@ -880,14 +888,14 @@ export function UploadCallModal({
                 type="text"
                 value={speakerBRole}
                 onChange={(e) => setSpeakerBRole(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               />
             </div>
 
             <div>
               <label
                 htmlFor="methodology-select"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-[11px] font-medium text-slate-500 mb-1.5"
               >
                 {t.coachingMethodology}
               </label>
@@ -895,7 +903,7 @@ export function UploadCallModal({
                 id="methodology-select"
                 value={methodology}
                 onChange={(e) => setMethodology(e.target.value as CoachingMethodology)}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               >
                 {METHODOLOGIES.map((m) => (
                   <option key={m} value={m}>
@@ -908,7 +916,7 @@ export function UploadCallModal({
             <div>
               <label
                 htmlFor="call-stage-select"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-[11px] font-medium text-slate-500 mb-1.5"
               >
                 {t.callStage}
               </label>
@@ -916,7 +924,7 @@ export function UploadCallModal({
                 id="call-stage-select"
                 value={callStage}
                 onChange={(e) => setCallStage(e.target.value as CallStage)}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               >
                 {CALL_STAGES.map((stage) => (
                   <option key={stage} value={stage}>
@@ -931,7 +939,7 @@ export function UploadCallModal({
             <div>
               <label
                 htmlFor="analysis-engine-select"
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-[11px] font-medium text-slate-500 mb-1.5"
               >
                 {t.analysisEngine}
               </label>
@@ -939,7 +947,7 @@ export function UploadCallModal({
                 id="analysis-engine-select"
                 value={analysisEngine}
                 onChange={(e) => setAnalysisEngine(e.target.value as 'auto' | 'local')}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-[13px] bg-white border border-slate-200 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               >
                 <option value="auto">
                   {t.engineAutoPrefix} ({capabilities.providerLabel}, {t.engineAutoSuffix})
@@ -950,10 +958,7 @@ export function UploadCallModal({
           )}
 
           {errorMessage && (
-            <div
-              role="alert"
-              className="px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800"
-            >
+            <div role="alert" className="px-3 py-2 rounded-md bg-red-50 text-[12px] text-red-700">
               {errorMessage}
             </div>
           )}
@@ -961,30 +966,30 @@ export function UploadCallModal({
           {statusMessage && (
             <div
               role="status"
-              className="px-3.5 py-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800 flex items-center gap-2"
+              className="px-3 py-2 rounded-md bg-blue-50 text-[12px] text-blue-800 flex items-center gap-2"
             >
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               <span>{statusMessage}</span>
             </div>
           )}
 
-          <div className="pt-2 border-t border-slate-200 flex items-center justify-end gap-2.5">
+          <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
               disabled={isAnalyzing}
-              className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="px-3.5 py-2 rounded-md text-[12px] font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-50"
             >
               {t.cancel}
             </button>
             <button
               type="submit"
               disabled={isAnalyzing || isRecording || isTranscribing}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-slate-900 text-white text-[12px] font-medium hover:bg-slate-800 disabled:opacity-50"
             >
               {isAnalyzing ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   <span>{t.analyzingCall}</span>
                 </>
               ) : (

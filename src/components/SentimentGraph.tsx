@@ -140,45 +140,53 @@ export function SentimentGraph({
       data-testid="sentiment-graph-section"
       className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5"
     >
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 mb-4">
         <div>
-          <h2 className="font-display text-base font-semibold text-slate-900">
+          <h2 className="font-display text-[15px] font-semibold text-slate-900">
             {t.sentimentGraphTitle}
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <p className="mt-1.5 text-[11px] text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
               {t.avgEngagement}{' '}
-              <span className="font-mono tabular-nums font-medium text-slate-800">
+              <span className="font-mono tabular-nums text-[12px] text-slate-900">
                 {summary.averageEngagement}%
               </span>
             </span>
-            <span aria-hidden="true">·</span>
+            <span className="text-slate-300" aria-hidden="true">
+              /
+            </span>
             <span>
               {t.prospectSentiment}{' '}
-              <span className="font-mono tabular-nums font-medium text-slate-800">
+              <span className="font-mono tabular-nums text-[12px] text-slate-900">
                 {summary.averageProspectSentiment}%
               </span>
             </span>
-            <span aria-hidden="true">·</span>
+            <span className="text-slate-300" aria-hidden="true">
+              /
+            </span>
             <span>
               {t.repQuestions}{' '}
-              <span className="font-mono tabular-nums font-medium text-slate-800">
+              <span className="font-mono tabular-nums text-[12px] text-slate-900">
                 {convMetrics.repQuestionsCount}
               </span>
             </span>
-            <span aria-hidden="true">·</span>
+            <span className="text-slate-300" aria-hidden="true">
+              /
+            </span>
             <span>
               {t.longestMonologue}{' '}
-              <span className="font-mono tabular-nums font-medium text-slate-800">
+              <span className="font-mono tabular-nums text-[12px] text-slate-900">
                 {formatDurationLabel(convMetrics.longestRepMonologueSec)}
               </span>
             </span>
             {summary.peakPoint && (
               <>
-                <span aria-hidden="true">·</span>
+                <span className="text-slate-300" aria-hidden="true">
+                  /
+                </span>
                 <span>
                   {t.peak}{' '}
-                  <span className="font-mono tabular-nums font-medium text-emerald-700">
+                  <span className="font-mono tabular-nums text-[12px] text-emerald-700">
                     {summary.peakPoint.engagement}%
                   </span>{' '}
                   {t.atTime} {formatTimestamp(summary.peakPoint.timeSec)}
@@ -188,23 +196,21 @@ export function SentimentGraph({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs text-slate-700 font-medium whitespace-nowrap">
-            <span className="w-3 h-0.5 bg-blue-700 inline-block" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-4 shrink-0 pt-0.5">
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-700 font-medium whitespace-nowrap">
+            <span className="w-4 h-[2px] bg-blue-600 inline-block" aria-hidden="true" />
             {t.engagement}
           </span>
           <button
             type="button"
             onClick={() => setShowProspectLine((v) => !v)}
             aria-pressed={showProspectLine}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-              showProspectLine
-                ? 'border-slate-300 bg-slate-50 text-slate-800 font-medium'
-                : 'border-slate-200 bg-white text-slate-400'
+            className={`inline-flex items-center gap-1.5 text-[11px] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded ${
+              showProspectLine ? 'text-slate-700 font-medium' : 'text-slate-400'
             }`}
           >
             <span
-              className={`w-3 h-0.5 inline-block ${showProspectLine ? 'bg-emerald-600' : 'bg-slate-300'}`}
+              className={`w-4 h-[2px] inline-block ${showProspectLine ? 'bg-emerald-600' : 'bg-slate-300'}`}
               aria-hidden="true"
             />
             {t.prospectSentiment}
@@ -213,14 +219,12 @@ export function SentimentGraph({
             type="button"
             onClick={() => setShowRepEnergyLine((v) => !v)}
             aria-pressed={showRepEnergyLine}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-              showRepEnergyLine
-                ? 'border-slate-300 bg-slate-50 text-slate-800 font-medium'
-                : 'border-slate-200 bg-white text-slate-400'
+            className={`inline-flex items-center gap-1.5 text-[11px] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded ${
+              showRepEnergyLine ? 'text-slate-700 font-medium' : 'text-slate-400'
             }`}
           >
             <span
-              className={`w-3 h-0.5 inline-block ${showRepEnergyLine ? 'bg-amber-600' : 'bg-slate-300'}`}
+              className={`w-4 h-[2px] inline-block ${showRepEnergyLine ? 'bg-amber-600' : 'bg-slate-300'}`}
               aria-hidden="true"
             />
             {t.repEnergy}
@@ -242,13 +246,6 @@ export function SentimentGraph({
             style={{ height: CHART_HEIGHT }}
             className="w-full overflow-visible select-none"
           >
-            <defs>
-              <linearGradient id="engagementAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.16" />
-                <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.01" />
-              </linearGradient>
-            </defs>
-
             {yTicks.map((tick) => {
               const y = toY(tick);
               return (
@@ -258,15 +255,15 @@ export function SentimentGraph({
                     y1={y}
                     x2={chartWidth - PAD_RIGHT}
                     y2={y}
-                    stroke="#E2E8F0"
-                    strokeDasharray={tick === 50 ? '4 4' : undefined}
+                    stroke="#E9E5DC"
+                    strokeDasharray={tick === 50 ? '3 5' : undefined}
                     strokeWidth="1"
                   />
                   <text
                     x={PAD_LEFT - 10}
                     y={y + 4}
                     textAnchor="end"
-                    className="fill-slate-500 text-[13px] font-mono tabular-nums"
+                    className="fill-slate-400 text-[11px] font-mono tabular-nums"
                   >
                     {tick}
                   </text>
@@ -282,20 +279,20 @@ export function SentimentGraph({
                   x={x}
                   y={CHART_HEIGHT - 8}
                   textAnchor={idx === 0 ? 'start' : idx === xTicks.length - 1 ? 'end' : 'middle'}
-                  className="fill-slate-500 text-[13px] font-mono tabular-nums"
+                  className="fill-slate-400 text-[11px] font-mono tabular-nums"
                 >
                   {formatTimestamp(sec)}
                 </text>
               );
             })}
 
-            {areaPath && <path d={areaPath} fill="url(#engagementAreaGrad)" />}
+            {areaPath && <path d={areaPath} fill="#2C46D6" opacity="0.06" />}
             {engagementPath && (
               <path
                 d={engagementPath}
                 fill="none"
-                stroke="#1D4ED8"
-                strokeWidth="2.5"
+                stroke="#2C46D6"
+                strokeWidth="2.25"
                 strokeLinecap="round"
               />
             )}
@@ -304,8 +301,8 @@ export function SentimentGraph({
               <path
                 d={prospectPath}
                 fill="none"
-                stroke="#059669"
-                strokeWidth="2"
+                stroke="#2F7D5E"
+                strokeWidth="1.75"
                 strokeDasharray="5 4"
                 strokeLinecap="round"
               />
@@ -315,8 +312,8 @@ export function SentimentGraph({
               <path
                 d={repEnergyPath}
                 fill="none"
-                stroke="#D97706"
-                strokeWidth="2"
+                stroke="#B45309"
+                strokeWidth="1.75"
                 strokeDasharray="2 3"
                 strokeLinecap="round"
               />
@@ -327,9 +324,9 @@ export function SentimentGraph({
               y1={PAD_TOP - 6}
               x2={playheadX}
               y2={PAD_TOP + plotH}
-              stroke="#0F172A"
-              strokeWidth="1.5"
-              strokeDasharray="3 3"
+              stroke="#14161A"
+              strokeWidth="1"
+              strokeDasharray="3 4"
             />
 
             {timeline.map((pt, idx) => {
@@ -340,7 +337,7 @@ export function SentimentGraph({
               const isPeakOrCommit =
                 pt.milestoneType === 'peak' || pt.milestoneType === 'commitment';
 
-              const dotStroke = isDipOrObj ? '#B91C1C' : isPeakOrCommit ? '#15803D' : '#1D4ED8';
+              const dotStroke = isDipOrObj ? '#B42318' : isPeakOrCommit ? '#2F7D5E' : '#2C46D6';
 
               return (
                 <g key={`${pt.timeSec}-${idx}`}>
@@ -371,54 +368,64 @@ export function SentimentGraph({
           {activePoint && (
             <div
               role="status"
-              className="mt-2 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs flex flex-wrap items-center justify-between gap-2"
+              className="mt-2.5 px-3 py-2 rounded-md bg-slate-900 text-white text-[11px] flex flex-wrap items-center justify-between gap-2"
             >
               <div className="flex items-center gap-2">
-                <span className="font-mono tabular-nums font-semibold">
+                <span className="font-mono tabular-nums text-white">
                   {formatTimestamp(activePoint.timeSec)}
                 </span>
                 {activePoint.label && (
                   <>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-slate-200">{activePoint.label}</span>
+                    <span className="text-slate-500" aria-hidden="true">
+                      /
+                    </span>
+                    <span className="text-slate-300">{activePoint.label}</span>
                   </>
                 )}
               </div>
-              <div className="flex items-center gap-4 font-mono tabular-nums">
+              <div className="flex items-center gap-4 font-mono tabular-nums text-slate-300">
                 <span>
-                  {t.tooltipEngagement}: {activePoint.engagement}%
+                  <span className="text-slate-500">{t.tooltipEngagement}</span>{' '}
+                  {activePoint.engagement}%
                 </span>
                 <span>
-                  {t.tooltipProspect}: {activePoint.prospectSentiment}%
+                  <span className="text-slate-500">{t.tooltipProspect}</span>{' '}
+                  {activePoint.prospectSentiment}%
                 </span>
                 <span>
-                  {t.tooltipRepEnergy}: {activePoint.repEnergy}%
+                  <span className="text-slate-500">{t.tooltipRepEnergy}</span>{' '}
+                  {activePoint.repEnergy}%
                 </span>
               </div>
             </div>
           )}
 
           {milestones.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2 overflow-x-auto">
-              <span className="text-xs font-medium text-slate-500 shrink-0 pr-1">
-                {t.keyMoments}
-              </span>
-              <div className="flex items-center gap-2 flex-nowrap">
+            <div className="mt-3.5 pt-3 border-t border-slate-200/70">
+              <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+                <span className="eyebrow text-slate-400 shrink-0">{t.keyMoments}</span>
                 {milestones.map((m, idx) => {
-                  const toneClass =
-                    m.milestoneType === 'objection' || m.milestoneType === 'dip'
-                      ? 'text-amber-800 hover:bg-amber-50 border-amber-200'
-                      : 'text-emerald-800 hover:bg-emerald-50 border-emerald-200';
+                  const isRisk = m.milestoneType === 'objection' || m.milestoneType === 'dip';
+                  const isWin = m.milestoneType === 'peak' || m.milestoneType === 'commitment';
+                  const dotClass = isRisk
+                    ? 'bg-amber-500'
+                    : isWin
+                      ? 'bg-emerald-600'
+                      : 'bg-blue-600';
                   return (
                     <button
                       key={`${m.timeSec}-${idx}`}
                       type="button"
                       onClick={() => onSeek(m.timeSec)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${toneClass}`}
+                      className="group inline-flex items-baseline gap-1.5 text-[11px] text-slate-600 hover:text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm"
                     >
-                      <span className="font-mono tabular-nums font-medium">
+                      <span className="font-mono tabular-nums text-slate-400 group-hover:text-slate-600">
                         {formatTimestamp(m.timeSec)}
                       </span>
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full self-center ${dotClass}`}
+                        aria-hidden="true"
+                      />
                       <span>{m.label ?? m.milestoneType}</span>
                     </button>
                   );
