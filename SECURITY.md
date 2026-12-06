@@ -32,9 +32,13 @@ Cadence is designed to run as a **single-tenant, self-hosted demo**:
   sanitized filename, and streamed through a path-traversal-guarded handler.
 - `X-Content-Type-Options`, `Referrer-Policy`, and a restrictive `Permissions-Policy`
   are set on every response; API responses are marked `Cache-Control: no-store`.
-- There is **no authentication layer**. Do not expose an instance with real
-  customer recordings to the public internet without putting it behind an
-  authenticating reverse proxy.
+- **Authentication is opt-in.** Set `CADENCE_AUTH_USER` and `CADENCE_AUTH_PASSWORD` to
+  put the whole app behind HTTP Basic auth (constant-time credential comparison, health
+  probe exempt). Without both variables the API is open and the server logs a warning at
+  boot. This is a single shared credential, not a user account system.
+- State-changing requests are rejected when `Origin` / `Sec-Fetch-Site` indicates another
+  site, and the three provider-spending endpoints are rate-limited per IP. Behind a proxy,
+  set `CADENCE_TRUST_PROXY=1` so both features see the real client address.
 
 ## Out of scope
 

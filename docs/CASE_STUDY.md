@@ -72,10 +72,10 @@ function serialize<T>(key: string, task: () => Promise<T>): Promise<T> {
 - **音频流**：自己实现 HTTP `Range`（206 / 416），支持播放器拖动进度，不依赖额外中间件。
 - **Provider 降级**：Gemini / OpenAI 兼容接口返回 503 或 `UNAVAILABLE` 时自动回落到本地引擎，而不是把错误抛给前端。
 - **API 契约**：未知 `/api/*` 返回 JSON 404，而不是落进 SPA 的 `index.html`；错误统一为 `{ error }`。
-- **响应头**：`X-Content-Type-Options`、`Referrer-Policy`、`Permissions-Policy`、`X-Request-Id`，API 一律 `no-store`。
+- **响应头**：`X-Content-Type-Options`、`Referrer-Policy`、`Permissions-Policy`、`X-Request-Id`，API 一律 `no-store`；生产构建另有 CSP 与 `X-Frame-Options: DENY`。
 - **生命周期**：`SIGINT` / `SIGTERM` 关闭监听并等待在途请求，10 秒兜底退出，适配容器编排。
 
-明确没做的：**没有鉴权层**。这是面向单租户演示的设计，README 与 SECURITY.md 都写清楚了：对公网暴露真实客户录音前必须挂一层认证反向代理。
+明确没做的：**没有账号体系**。1.6.0 提供了可选的 HTTP Basic 单口令（常量时间比较）、同源写校验与每 IP 限流，足以挡住公开 URL 上的路人；但它不区分用户，也不做数据隔离。对公网暴露真实客户录音前，仍建议在反向代理层再挂一层认证与审计。
 
 ## 5. 前端工程
 
