@@ -86,7 +86,9 @@ async function main() {
     await clickByText(page, 'Call Detail');
     await wait(400);
     await clickByText(page, 'New Call');
-    await wait(600);
+    await wait(400);
+    await clickByText(page, 'Paste Text');
+    await wait(400);
     await page.screenshot({ path: path.join(OUTPUT_DIR, 'ingest.png') });
     console.log('captured ingest.png');
   } finally {
