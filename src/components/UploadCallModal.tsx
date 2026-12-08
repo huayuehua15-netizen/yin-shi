@@ -41,6 +41,17 @@ const CALL_STAGES: CallStage[] = [
   'Security & Procurement',
 ];
 
+const SAMPLE_TRANSCRIPT = `Rep: Thanks for making time, Maya. Before I show anything, what prompted the evaluation?
+Prospect: We are opening an EMEA office and our current vendor cannot give us per-region retention. Security is blocking the rollout.
+Rep: That is the pattern we see most often. How are you handling data residency today?
+Prospect: Everything sits in US-East. Legal wants EU recordings to stay in the EU by Q2, and our CISO will ask about subprocessors.
+Rep: Understood. If we could keep EU recordings in-region and give you per-workspace retention, what would that unlock?
+Prospect: It would let us approve the pilot this quarter instead of waiting for next year's budget.
+Rep: Good. Who else needs to be in the security review?
+Prospect: Our CISO and the VP of Sales Ops. SOC 2 and the subprocessor list are the first things they will request.
+Rep: We can send both today. What is the best next step?
+Prospect: Send those over, and let's book a technical deep dive next Tuesday.`;
+
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
 }
@@ -396,6 +407,17 @@ export function UploadCallModal({
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     }
+  };
+
+  const handleLoadSample = () => {
+    setPastedTranscript(SAMPLE_TRANSCRIPT);
+    setTitle(t.sampleCallTitle);
+    setAccountName(t.sampleCallAccount);
+    setSpeakerARole('Sales Rep');
+    setSpeakerBRole('Prospect');
+    setMethodology('MEDDPICC');
+    setCallStage('Discovery');
+    setErrorMessage(null);
   };
 
   const handleAnalyzeSubmit = async (e: FormEvent) => {
@@ -806,12 +828,21 @@ export function UploadCallModal({
 
           {mode === 'transcript' && (
             <div>
-              <label
-                htmlFor="paste-transcript-input"
-                className="block text-[11px] font-medium text-slate-500 mb-1.5"
-              >
-                {t.rawTranscriptLabel}
-              </label>
+              <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <label
+                  htmlFor="paste-transcript-input"
+                  className="block text-[11px] font-medium text-slate-500"
+                >
+                  {t.rawTranscriptLabel}
+                </label>
+                <button
+                  type="button"
+                  onClick={handleLoadSample}
+                  className="shrink-0 text-[11px] font-medium text-blue-700 underline-offset-2 hover:text-blue-800 hover:underline"
+                >
+                  {t.loadSampleTranscript}
+                </button>
+              </div>
               <textarea
                 id="paste-transcript-input"
                 rows={5}

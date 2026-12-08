@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.7.0] — 2026-12-08
 
 ### Added
 
@@ -14,6 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   whole library. An existing `calls.json` is imported once on first boot;
   `CADENCE_STORE=json` keeps the atomic-file adapter as a plain-file
   fallback. Both adapters pass the same nine-case contract suite (18 tests).
+- **A one-click sample transcript** in the Paste Text flow, so a visitor can run
+  the analyzer without inventing a call or uploading a file.
+- **`CADENCE_STORE=json` now loads SQLite lazily.** A host without the native
+  module can still boot the JSON adapter, which is what makes a disposable public
+  demo possible on unknown serverless runtimes.
 - `/api/health` now reports the active store driver (`sqlite` or `json`).
 
 ### Changed
@@ -22,6 +27,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   canvas, ink typography, hairline rules, a dark sidebar, tabular mono numerals,
   and no gradients or shadows. Milestones wrap instead of truncating, dialogs
   open with the panel focused, and the four README screenshots were recaptured.
+- The README now leads with the outcome, a start-here table, and an explicit
+  "who it is for / not for" section instead of an architecture-first pitch.
 
 ## [1.6.0] — 2026-12-06
 

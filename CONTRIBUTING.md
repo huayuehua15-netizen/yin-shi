@@ -41,7 +41,7 @@ Every pull request must pass the same checks that CI runs on Node 20, 22, and 24
 | `npm run e2e`           | Drives the built UI in Chrome through real user flows |
 | `npm run test:coverage` | Coverage report (informational, not a hard threshold) |
 
-Current size of the gate: **106 unit tests, 15 API checks, 15 browser checks**, ~92.5% line coverage.
+Current size of the gate: **106 unit tests, 15 API checks, 16 browser checks**, ~92.5% line coverage.
 
 ### Rules for API changes
 

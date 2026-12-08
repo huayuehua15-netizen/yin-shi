@@ -1,15 +1,17 @@
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { SalesCallRecord } from '../src/types/call';
 import { JsonFileStore } from './storage/jsonFileStore';
-import { SqliteStore } from './storage/sqliteStore';
 import { resolveDataDir, resolveStorePaths } from './storage/paths';
 import type { Store } from './storage/types';
+import type { SqliteStoreOptions } from './storage/sqliteStore';
+
+const require = createRequire(import.meta.url);
 
 export type { Store } from './storage/types';
 export type { JsonFileStoreOptions } from './storage/jsonFileStore';
 export { JsonFileStore } from './storage/jsonFileStore';
 export type { SqliteStoreOptions } from './storage/sqliteStore';
-export { SqliteStore } from './storage/sqliteStore';
 
 export type StoreDriver = 'json' | 'sqlite';
 
@@ -21,7 +23,7 @@ export interface CreateStoreOptions {
 
 const stores = new Map<string, Store>();
 
-/** `CADENCE_STORE=json` keeps the old zero-dependency file store; the default is SQLite. */
+/** `CADENCE_STORE=json` keeps the old file store; the default is SQLite. */
 export function resolveStoreDriver(): StoreDriver {
   return process.env.CADENCE_STORE?.trim().toLowerCase() === 'json' ? 'json' : 'sqlite';
 }
@@ -45,10 +47,22 @@ export function getStore(baseDir?: string): Store {
   return created;
 }
 
-/** Builds a store that is *not* registered globally (tests, one-off scripts). */
+/**
+ * Builds a store that is *not* registered globally (tests, one-off scripts).
+ *
+ * SQLite is required lazily: `CADENCE_STORE=json` must still boot on a host
+ * where the native module was never built (some serverless runtimes), which is
+ * exactly the fallback that makes a one-click public demo possible.
+ */
 export function createStore(options: CreateStoreOptions = {}): Store {
   const driver = options.driver ?? resolveStoreDriver();
-  return driver === 'json' ? new JsonFileStore(options) : new SqliteStore(options);
+  if (driver === 'json') {
+    return new JsonFileStore(options);
+  }
+  const { SqliteStore } = require('./storage/sqliteStore.ts') as {
+    SqliteStore: new (options: SqliteStoreOptions) => Store;
+  };
+  return new SqliteStore(options);
 }
 
 /**

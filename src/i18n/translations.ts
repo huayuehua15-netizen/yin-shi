@@ -194,6 +194,9 @@ export const TRANSLATIONS = {
     rawTranscriptLabel: 'Raw Call Transcript',
     rawTranscriptPlaceholder:
       'Paste a call transcript (e.g. Rep: Thanks for joining today... Prospect: We are evaluating Q4 tools...)',
+    loadSampleTranscript: 'Load a sample transcript',
+    sampleCallTitle: 'Sample: EMEA data residency',
+    sampleCallAccount: 'Northstar Logistics',
     callTitlePlaceholder: 'e.g., Q4 Renewal Discovery',
     accountNamePlaceholder: 'e.g., Acme Corp',
     speakerAField: 'Speaker A (Salesperson)',
@@ -412,6 +415,9 @@ export const TRANSLATIONS = {
     rawTranscriptLabel: '原始通话文本',
     rawTranscriptPlaceholder:
       '粘贴通话记录（例如：销售：感谢今天抽空交流…… 客户：我们正在评估 Q4 工具……）',
+    loadSampleTranscript: '载入示例通话',
+    sampleCallTitle: '示例：EMEA 数据驻留',
+    sampleCallAccount: '北辰物流',
     callTitlePlaceholder: '例如：Q4 续约探索通话',
     accountNamePlaceholder: '例如：华云科技',
     speakerAField: '说话人 A（销售代表）',

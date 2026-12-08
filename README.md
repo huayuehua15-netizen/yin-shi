@@ -6,7 +6,7 @@
 
 **Every sales call becomes coaching.**
 
-Speaker-diarized transcripts, sentiment timelines, and evidence-backed coaching cards — served by one Node.js process, with no database and no API key required.
+Speaker-diarized transcripts, sentiment timelines, and evidence-backed coaching cards — served by one Node.js process, backed by SQLite, with no API key required to try it.
 
 <p>
   <a href="https://github.com/huayuehua15-netizen/yin-shi/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/huayuehua15-netizen/yin-shi/actions/workflows/ci.yml/badge.svg" /></a>
@@ -36,6 +36,29 @@ Speaker-diarized transcripts, sentiment timelines, and evidence-backed coaching 
 > architecture, the concurrency defect in the persistence layer and how it was fixed, the bundle
 > split, and the test strategy — roughly a 90-second read, no setup required.
 
+### Start here
+
+| If you are…             | The shortest path                                                                                                             |
+| :---------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Sales / RevOps**      | [Open the hosted demo](https://37llsppp9vb45n8fb97.traesite.cn) — three seeded calls, no signup, no API key.                  |
+| **Engineer / reviewer** | Read the [case study](docs/CASE_STUDY.md), then the [architecture](#architecture) and the [test strategy](#testing--quality). |
+| **Self-hosting**        | `docker compose up -d --build`, or `npm install && npm run dev` for the zero-config path.                                     |
+
+> The hosted demo is a single-instance preview, not a production service. If it is cold or its data
+> volume is unavailable, `npm run dev` gives you the same three seeded calls in under a minute.
+
+### Why this one is different
+
+- **Evidence, not a summary.** Every coaching point carries a verbatim quote and a timestamp; clicking it seeks the audio. A manager can verify the claim instead of trusting a black box.
+- **Works with no API key.** The deterministic local engine covers transcription cleanup, diarization, sentiment, and 3+3 coaching. Gemini or any OpenAI-compatible endpoint is optional, not a prerequisite.
+- **Your calls stay yours.** One Node process, SQLite plus an uploads folder, no per-seat SaaS and no mandatory cloud. `CADENCE_STORE=json` even boots on a read-only serverless host.
+
+### Who it is for — and who it is not
+
+**A good fit:** a small sales team that wants call review without sending recordings to a vendor; a sales engineer who wants to self-host; an engineer who wants a complete, testable React + Express + LLM reference project.
+
+**Not yet:** a multi-tenant SaaS, a meeting recorder/bot, or a CRM sync product. Those are deliberate non-goals in the [roadmap](#roadmap), not hidden limitations.
+
 ---
 
 ## 中文简介
@@ -59,7 +82,7 @@ Cadence 是一个开源的 **AI 销售通话分析平台**：上传录音、浏�
 | **A real product, not a CRUD demo**             | Audio ingestion, diarization, sentiment scoring, coaching generation, exports, bilingual UI, keyboard-first workspace — the full loop works offline.                                                              |
 | **Provider abstraction with graceful fallback** | Gemini, any OpenAI-compatible LLM/Whisper endpoint, or a deterministic local engine. A 503 from a hosted model degrades to local analysis instead of failing the request.                                         |
 | **Persistence that survives reality**           | SQLite by default with record-level writes, WAL, foreign-key cascades and indexes; a JSON adapter (atomic temp-file + rename, serialized queue, corruption quarantine) remains behind the same `Store` interface. |
-| **Engineered, not vibes**                       | Strict TypeScript, ESLint 10 + Prettier, 106 unit tests at ~92% line coverage, a Node 20/22/24 CI matrix, a 15-check API smoke suite, 15 browser checks in Chrome, and Docker self-hosting.                       |
+| **Engineered, not vibes**                       | Strict TypeScript, ESLint 10 + Prettier, 106 unit tests at ~92% line coverage, a Node 20/22/24 CI matrix, a 15-check API smoke suite, 16 browser checks in Chrome, and Docker self-hosting.                       |
 
 ## Product tour
 
@@ -176,7 +199,7 @@ Everyday scripts:
 | `npm run test:coverage` | Tests with the built-in coverage report                  |
 | `npm run lint`          | ESLint + `tsc --noEmit`                                  |
 | `npm run smoke`         | Boots the server and runs 15 API contract checks         |
-| `npm run e2e`           | Drives the built UI in Chrome through 15 browser checks  |
+| `npm run e2e`           | Drives the built UI in Chrome through 16 browser checks  |
 | `npm run verify`        | Format check, lint, tests, build — the same gate CI runs |
 
 ## AI provider modes
@@ -295,13 +318,19 @@ a bare 500. The server now probes the directory and, when it is not writable, fa
 `/api/health`. That keeps a demo alive, but records disappear on redeploy — mount a real volume and
 point `CADENCE_DATA_DIR` at it for anything you want to keep.
 
+**A public demo on unknown serverless runtimes.** Set `CADENCE_STORE=json` and leave
+`CADENCE_DATA_DIR` unset (or point it at a temp path). The JSON adapter is loaded lazily, so the
+native SQLite module is never required; the app still seeds three calls and analyzes pasted text with
+the local engine. Verify `"storage": { "driver": "json", "ephemeral": true }` after deploying. Do not
+enable Basic Auth for a demo visitors are meant to click; the data is disposable by design.
+
 ## Testing & quality
 
 ```bash
 npm test              # 106 unit tests: analytics, local analyzer, dual store contract, provider normalization, fallback strategy, auth/CSRF, validation, rate limiting, error mapping, API client, focus trap, shortcuts, i18n
 npm run test:coverage # ~92.5% line / ~82.4% branch coverage
 npm run smoke         # boots the real server, 15 end-to-end API checks
-npm run e2e           # boots the production build, drives the UI in Chrome, 15 browser checks
+npm run e2e           # boots the production build, drives the UI in Chrome, 16 browser checks
 npm run lint          # ESLint (flat config) + tsc --noEmit in strict mode
 npm run format:check  # Prettier
 ```
@@ -397,7 +426,7 @@ fails the build if the emitted CSS loses its Tailwind utilities.
 ├── scripts/
 │   ├── capture-docs.mjs        # Reproducible screenshot pipeline (Puppeteer + local Chrome)
 │   ├── smoke.mjs               # Boots the server and runs 15 end-to-end API checks
-│   └── e2e.mjs                 # Drives the built UI in Chrome: 15 browser flows
+│   └── e2e.mjs                 # Drives the built UI in Chrome: 16 browser flows
 ├── public/                     # Favicon, self-hosted fonts, PWA manifest, robots.txt, Open Graph cover
 ├── .github/workflows/ci.yml    # Node matrix, coverage artifact, CSS sanity guard, browser E2E
 ├── Dockerfile                  # Multi-stage self-hosting image

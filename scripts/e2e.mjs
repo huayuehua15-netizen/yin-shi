@@ -271,6 +271,29 @@ async function main() {
       if (!searchBox) throw new Error('library search box is missing for a 3-call library');
     });
 
+    await check('load a sample transcript without typing', async () => {
+      await page.click('button[aria-label="New Call"]');
+      await page.waitForSelector('#upload-call-modal-title', { timeout: 10_000 });
+      await clickButtonByText(page, 'Paste Text');
+      await page.waitForSelector('#paste-transcript-input', { timeout: 5000 });
+      await clickButtonByText(page, 'Load a sample transcript');
+
+      const sample = await page.evaluate(() => ({
+        transcript: document.querySelector('#paste-transcript-input')?.value ?? '',
+        title: document.querySelector('#call-title-input')?.value ?? '',
+        account: document.querySelector('#account-name-input')?.value ?? '',
+      }));
+      if (sample.transcript.length < 500) throw new Error('sample transcript was not populated');
+      if (!sample.title || !sample.account)
+        throw new Error('sample call context was not populated');
+      await page.keyboard.press('Escape');
+      await waitFor(
+        () => page.evaluate(() => !document.querySelector('#upload-call-modal-title')),
+        'sample dialog to close',
+        5000
+      );
+    });
+
     await check('ingest a call through the Paste Text flow', async () => {
       await page.click('button[aria-label="New Call"]');
       await page.waitForSelector('#upload-call-modal-title', { timeout: 10_000 });
